@@ -482,7 +482,7 @@
         <h2 id="h-t" data-i="totalH"></h2>
         <div class="figs" id="figs"></div>
         <div id="totals"></div>
-        <p class="note info" role="note" data-i="limit"></p>
+        <p class="note info" role="note" id="limit"></p>
       </section>
     </main>
 
@@ -554,12 +554,17 @@
             totalsEmpty:
               "Add items to your build queue to see the totals here.",
             limit:
-              "Note: the data source only lists what the main blueprint needs. Resources for crafting individual parts (e.g. Chassis, Neuroptics, Systems) and their credit costs are not included.",
+              "Note: part recipes could not be loaded, so the totals only cover the main blueprint. Resources and credits for individual parts (e.g. Chassis, Neuroptics, Systems) are missing.",
+            limitOk:
+              "Totals include the main blueprint and every part you have not ticked off. Ticked parts count as already built. Drop locations are only known for some resources, and a few resource names may be simplified.",
+            partNeeds: "Crafting needs:",
+            noDropInfo: "No drop info in the data",
             warnH: "Heads-up:",
             warn: "Your queue and amounts are stored only in this browser. Clearing your browsing history or site data, or using private mode, deletes them. They do not sync to other devices or browsers.",
             foot1:
               "Unofficial fan site, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.",
-            foot2: "Data: community project WFCD –",
+            foot2:
+              "Data: warframe-public-export-plus and community project WFCD –",
             foot3:
               "Your data is stored only in your browser (localStorage), never on a server.",
             stLoading: "Loading data …",
@@ -615,12 +620,17 @@
             totalsEmpty:
               "Füg Items zur Bauliste hinzu, dann siehst du hier die Summen.",
             limit:
-              "Hinweis: Die Datenquelle enthält nur, was der Haupt-Bauplan braucht. Ressourcen und Credits für einzelne Teile (z. B. Chassis, Neuroptik, Systeme) sind nicht enthalten.",
+              "Hinweis: Die Teile-Baupläne konnten nicht geladen werden, die Summen enthalten daher nur den Haupt-Bauplan. Ressourcen und Credits für einzelne Teile (z. B. Chassis, Neuroptik, Systeme) fehlen.",
+            limitOk:
+              "Die Summen enthalten den Haupt-Bauplan und alle Teile, die du nicht abgehakt hast. Abgehakte Teile gelten als schon gebaut. Drop-Orte sind nur für einen Teil der Ressourcen bekannt, und einige Ressourcennamen können vereinfacht sein.",
+            partNeeds: "Bauen braucht:",
+            noDropInfo: "Keine Drop-Infos in den Daten",
             warnH: "Achtung:",
             warn: "Deine Bauliste und Mengen werden nur in diesem Browser gespeichert. Wenn du den Browserverlauf bzw. die Website-Daten löschst oder im privaten Modus surfst, sind sie weg. Auf anderen Geräten oder Browsern siehst du sie nicht.",
             foot1:
               "Inoffizielle Fan-Seite, nicht mit Digital Extremes verbunden oder von ihnen autorisiert. Warframe ist eine Marke von Digital Extremes Ltd.",
-            foot2: "Daten: Community-Projekt WFCD –",
+            foot2:
+              "Daten: warframe-public-export-plus und Community-Projekt WFCD –",
             foot3:
               "Deine Daten werden nur in deinem Browser gespeichert (localStorage), nicht auf einem Server.",
             stLoading: "Lade Daten …",
@@ -637,7 +647,9 @@
           },
         };
         const DAY = 864e5,
-          API = "https://api.warframestat.us";
+          API = "https://api.warframestat.us",
+          RECIPES_URL =
+            "https://cdn.jsdelivr.net/gh/calamity-inc/warframe-public-export-plus@senpai/ExportRecipes.json";
         const CATS = [
           "Warframes",
           "Archwing",
@@ -679,6 +691,8 @@
           SRC = "",
           WHEN = null;
         let ITEMS = store.get("wrc-items", {});
+        let RECIPES = {},
+          REC_OK = false;
         const pending = new Set(),
           failed = new Set();
         const num = (n) => new Intl.NumberFormat(L).format(n);
@@ -791,6 +805,61 @@
           pending.delete(name);
           renderAll();
         }
+        async function loadRecipes(force) {
+          const c = store.get("wrc-recipes", null),
+            ok = c && c.r && typeof c.r === "object";
+          if (ok && !force && Date.now() - c.when < DAY) {
+            RECIPES = c.r;
+            REC_OK = true;
+            return;
+          }
+          try {
+            const d = await getJSON(RECIPES_URL);
+            if (!d || typeof d !== "object") throw new Error("format");
+            const r = {};
+            for (const v of Object.values(d)) {
+              if (
+                !v ||
+                typeof v.resultType !== "string" ||
+                !v.resultType.startsWith("/Lotus/Types/Recipes/") ||
+                !Array.isArray(v.ingredients)
+              )
+                continue;
+              r[v.resultType] = [
+                Number(v.buildPrice) || 0,
+                v.ingredients
+                  .filter((i) => i && typeof i.ItemType === "string")
+                  .map((i) => [i.ItemType, Number(i.ItemCount) || 1]),
+              ];
+            }
+            if (!Object.keys(r).length) throw new Error("empty");
+            RECIPES = r;
+            REC_OK = true;
+            store.set("wrc-recipes", { when: Date.now(), r });
+          } catch (e) {
+            if (ok) {
+              RECIPES = c.r;
+              REC_OK = true;
+            }
+          }
+        }
+        const pretty = (u) => {
+          const s = String(u).split("/").pop() || String(u);
+          return s
+            .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+            .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+        };
+        function known() {
+          const names = new Map(),
+            drops = new Map();
+          for (const v of Object.values(ITEMS))
+            for (const c of (v.d && v.d.comps) || [])
+              if (c.u && !isPart(c)) {
+                names.set(c.u, c.n);
+                if (c.drops.length && !drops.has(c.u)) drops.set(c.u, c.drops);
+              }
+          return { names, drops };
+        }
         async function syncQueue(force) {
           for (const q of [...S.queue]) await fetchItem(q.n, force);
         }
@@ -879,13 +948,19 @@
                 return `<article class="card">${head}${body}</article>`;
               }
               const parts = it.comps.filter(isPart),
-                res = it.comps.filter((c) => !isPart(c));
+                res = it.comps.filter((c) => !isPart(c)),
+                K = known();
               const partHtml = parts.length
                 ? `<ul>${parts
                     .map((c) => {
                       const k = n + "|" + c.u,
-                        got = !!S.owned[k];
-                      return `<li class="${got ? "got" : ""}"><label><input type="checkbox" data-own="${esc(k)}" ${got ? "checked" : ""}> ${esc(c.n)}${c.c * q > 1 ? " ×" + esc(num(c.c * q)) : ""}</label><div class="chips">${dropChips(c.drops)}</div></li>`;
+                        got = !!S.owned[k],
+                        rec = RECIPES[c.u],
+                        m = c.c * q;
+                      const cost = rec
+                        ? `<p class="needs">${esc(t("partNeeds"))} ${rec[1].map(([u, x]) => `<b>${esc(K.names.get(u) || pretty(u))}</b> ×${esc(num(x * m))}`).join(", ") || esc(t("noRes"))}${rec[0] ? " · " + esc(num(rec[0] * m)) + " " + esc(t("credits")) : ""}</p>`
+                        : "";
+                      return `<li class="${got ? "got" : ""}"><label><input type="checkbox" data-own="${esc(k)}" ${got ? "checked" : ""}> ${esc(c.n)}${m > 1 ? " ×" + esc(num(m)) : ""}</label><div class="chips">${dropChips(c.drops)}</div>${got ? "" : cost}</li>`;
                     })
                     .join("")}</ul>`
                 : "";
@@ -895,22 +970,36 @@
             .join("");
         }
         function calc() {
-          const res = new Map();
+          const res = new Map(),
+            K = known();
           let credits = 0,
             partsMissing = 0;
+          const add = (u, name, x) => {
+            const key = u || name,
+              r = res.get(key) || {
+                name: K.names.get(u) || name || pretty(u),
+                need: 0,
+                drops: K.drops.get(u) || [],
+              };
+            r.need += x;
+            res.set(key, r);
+          };
           for (const { n, q } of S.queue) {
             const it = ITEMS[n] && ITEMS[n].d;
             if (!it) continue;
             credits += it.bp * q;
             for (const c of it.comps) {
               if (isPart(c)) {
-                if (!S.owned[n + "|" + c.u]) partsMissing++;
+                if (S.owned[n + "|" + c.u]) continue;
+                partsMissing++;
+                const rec = RECIPES[c.u];
+                if (rec) {
+                  credits += rec[0] * c.c * q;
+                  for (const [u, x] of rec[1]) add(u, "", x * c.c * q);
+                }
                 continue;
               }
-              const r = res.get(c.n) || { need: 0, drops: [] };
-              r.need += c.c * q;
-              if (!r.drops.length) r.drops = c.drops;
-              res.set(c.n, r);
+              add(c.u, c.n, c.c * q);
             }
           }
           return { res, credits, partsMissing };
@@ -932,13 +1021,14 @@
               `<p class="empty">${esc(pending.size ? t("loading") : t("noData"))}</p>`;
             return;
           }
-          const rows = [...res]
-            .map(([name, r]) => ({ name, ...r, miss: missing(name, r.need) }))
+          const rows = [...res.values()]
+            .map((r) => ({ ...r, miss: missing(r.name, r.need) }))
             .sort(
               (a, b) =>
                 (b.miss > 0) - (a.miss > 0) || a.name.localeCompare(b.name),
             );
           const resMissing = rows.filter((r) => r.miss > 0).length;
+          $("#limit").textContent = REC_OK ? t("limitOk") : t("limit");
           $("#figs").innerHTML =
             `<div class="fig"><b>${esc(num(credits))}</b><span>${esc(t("fCredits"))}</span></div>
     <div class="fig"><b id="fRes">${resMissing}</b><span>${esc(t("fRes"))}</span></div>
@@ -956,7 +1046,7 @@
             .slice(0, 2)
             .map(([loc, ch]) => `${esc(loc)} <small>${esc(pct(ch))}</small>`)
             .join("")
-        : `<small>${esc(t("noSource"))}</small>`
+        : `<small>${esc(t("noDropInfo"))}</small>`
     }</td></tr>`,
                 )
                 .join("")}</tbody></table>`
@@ -1040,6 +1130,7 @@
           busy = true;
           $("#refresh").disabled = true;
           await loadList(true);
+          await loadRecipes(true);
           renderAll();
           await syncQueue(true);
           $("#refresh").disabled = false;
@@ -1050,6 +1141,7 @@
         (async () => {
           renderAll();
           await loadList(false);
+          await loadRecipes(false);
           renderAll();
           await syncQueue(false);
         })();

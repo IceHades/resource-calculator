@@ -20,19 +20,24 @@ Add the Warframes and weapons you want to build, tick off the parts you already 
 
 The whole site is a single static `index.html`. There is no build step, no backend and no dependencies.
 
-### Data source
+### Data sources
 
-All game data comes from the community project [WFCD](https://github.com/WFCD) ([warframestat.us](https://docs.warframestat.us)):
+| Data                                           | Source                                                                                     | Endpoint                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Item list                                      | [WFCD](https://github.com/WFCD)                                                            | `https://api.warframestat.us/warframes/` and `https://api.warframestat.us/weapons/`              |
+| Main recipe, parts and drop locations          | [WFCD](https://github.com/WFCD)                                                            | `https://api.warframestat.us/items/<name>/`                                                      |
+| Part recipes (Chassis, Neuroptics, Systems, …) | [warframe-public-export-plus](https://github.com/calamity-inc/warframe-public-export-plus) | `https://cdn.jsdelivr.net/gh/calamity-inc/warframe-public-export-plus@senpai/ExportRecipes.json` |
 
-| Data            | Endpoint                                                                            |
-| --------------- | ----------------------------------------------------------------------------------- |
-| Item list       | `https://api.warframestat.us/warframes/` and `https://api.warframestat.us/weapons/` |
-| Recipe per item | `https://api.warframestat.us/items/<name>/`                                         |
+Only the fields the page needs are requested from warframestat.us, using the API's `only` parameter.
+The two sources are linked by the part's unique name: the `uniqueName` of a part in the WFCD data matches the `resultType` of its blueprint in `ExportRecipes.json`.
 
-Only the fields the page needs are requested, using the API's `only` parameter.
+The totals include the main blueprint and every part that is **not** ticked off. A ticked part counts as already built, so its crafting cost is left out.
 
 > [!NOTE]
-> The data source only lists what the **main blueprint** needs. The resources and credits for crafting individual parts (e.g. Chassis, Neuroptics, Systems) are not included, so the totals cover the main blueprint only.
+>
+> - Drop locations are only known for resources that appear in the WFCD data.
+> - Resources that only appear in part recipes get a name derived from their internal ID, so a few names may be simplified (e.g. _Morphic_ instead of _Morphics_).
+> - If the part recipes cannot be loaded, the totals fall back to the main blueprint only. The page says so.
 
 ### Request rate
 
@@ -53,11 +58,12 @@ Everything is stored in the visitor's browser via `localStorage`. Nothing is sen
 > Clearing your browsing history or site data, or using private/incognito mode, **permanently deletes your queue and amounts**.
 > It is not synced between devices or browsers, and there is no server-side backup.
 
-| Key         | Contents                                                   |
-| ----------- | ---------------------------------------------------------- |
-| `wrc-v1`    | Build queue, owned parts, owned resource amounts, language |
-| `wrc-list`  | Cached item list                                           |
-| `wrc-items` | Cached recipes for the items in your queue                 |
+| Key           | Contents                                                   |
+| ------------- | ---------------------------------------------------------- |
+| `wrc-v1`      | Build queue, owned parts, owned resource amounts, language |
+| `wrc-list`    | Cached item list                                           |
+| `wrc-items`   | Cached recipes for the items in your queue                 |
+| `wrc-recipes` | Cached part recipes (result, credits, ingredients)         |
 
 ## Privacy
 
