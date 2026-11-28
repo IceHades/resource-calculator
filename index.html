@@ -370,6 +370,17 @@
         color: var(--mute);
         font-size: 13px;
       }
+      .reg,
+      .mis {
+        display: block;
+      }
+      .reg b {
+        font-weight: 600;
+      }
+      .mis {
+        font-size: 14px;
+        color: var(--mute);
+      }
       .ok {
         color: var(--void);
       }
@@ -556,7 +567,29 @@
             limit:
               "Note: part recipes could not be loaded, so the totals only cover the main blueprint. Resources and credits for individual parts (e.g. Chassis, Neuroptics, Systems) are missing.",
             limitOk:
-              "Totals include the main blueprint and every part you have not ticked off. Ticked parts count as already built. Drop locations are only known for some resources, and a few resource names may be simplified.",
+              "Totals include the main blueprint and every part you have not ticked off. Ticked parts count as already built. Planet info comes from the WARFRAME Wiki and may lag behind game updates. A few rare resource names may be simplified.",
+            planets: "Enemies & containers on:",
+            spOxium: "Oxium Ospreys in most Corpus missions",
+            spTellurium: "Rare drop in Archwing missions",
+            pl_Mercury: "Mercury",
+            pl_Venus: "Venus",
+            pl_Earth: "Earth",
+            pl_Lua: "Lua",
+            pl_Mars: "Mars",
+            pl_Deimos: "Deimos",
+            pl_Phobos: "Phobos",
+            pl_Ceres: "Ceres",
+            pl_Jupiter: "Jupiter",
+            pl_Europa: "Europa",
+            pl_Saturn: "Saturn",
+            pl_Uranus: "Uranus",
+            pl_Neptune: "Neptune",
+            pl_Pluto: "Pluto",
+            pl_Sedna: "Sedna",
+            pl_Eris: "Eris",
+            pl_Void: "Void",
+            "pl_Kuva Fortress": "Kuva Fortress",
+            pl_Zariman: "Zariman",
             partNeeds: "Crafting needs:",
             noDropInfo: "No drop info in the data",
             warnH: "Heads-up:",
@@ -622,7 +655,29 @@
             limit:
               "Hinweis: Die Teile-Baupläne konnten nicht geladen werden, die Summen enthalten daher nur den Haupt-Bauplan. Ressourcen und Credits für einzelne Teile (z. B. Chassis, Neuroptik, Systeme) fehlen.",
             limitOk:
-              "Die Summen enthalten den Haupt-Bauplan und alle Teile, die du nicht abgehakt hast. Abgehakte Teile gelten als schon gebaut. Drop-Orte sind nur für einen Teil der Ressourcen bekannt, und einige Ressourcennamen können vereinfacht sein.",
+              "Die Summen enthalten den Haupt-Bauplan und alle Teile, die du nicht abgehakt hast. Abgehakte Teile gelten als schon gebaut. Die Planeten-Infos stammen aus dem WARFRAME Wiki und können nach Spiel-Updates veraltet sein. Einige seltene Ressourcennamen können vereinfacht sein.",
+            planets: "Gegner & Kisten auf:",
+            spOxium: "Oxium-Ospreys in den meisten Corpus-Missionen",
+            spTellurium: "Seltener Drop in Archwing-Missionen",
+            pl_Mercury: "Merkur",
+            pl_Venus: "Venus",
+            pl_Earth: "Erde",
+            pl_Lua: "Lua",
+            pl_Mars: "Mars",
+            pl_Deimos: "Deimos",
+            pl_Phobos: "Phobos",
+            pl_Ceres: "Ceres",
+            pl_Jupiter: "Jupiter",
+            pl_Europa: "Europa",
+            pl_Saturn: "Saturn",
+            pl_Uranus: "Uranus",
+            pl_Neptune: "Neptun",
+            pl_Pluto: "Pluto",
+            pl_Sedna: "Sedna",
+            pl_Eris: "Eris",
+            pl_Void: "Void",
+            "pl_Kuva Fortress": "Kuva-Festung",
+            pl_Zariman: "Zariman",
             partNeeds: "Bauen braucht:",
             noDropInfo: "Keine Drop-Infos in den Daten",
             warnH: "Achtung:",
@@ -659,6 +714,70 @@
           "Arch-Gun",
           "Arch-Melee",
         ];
+        const PLANETS = {
+          Mercury: ["Ferrite", "Polymer Bundle", "Morphics", "Detonite Ampule"],
+          Venus: [
+            "Alloy Plate",
+            "Polymer Bundle",
+            "Circuits",
+            "Fieldron Sample",
+          ],
+          Earth: ["Ferrite", "Rubedo", "Neurodes", "Detonite Ampule"],
+          Lua: ["Ferrite", "Rubedo", "Neurodes", "Detonite Ampule"],
+          Mars: ["Morphics", "Salvage", "Gallium", "Fieldron Sample"],
+          Deimos: ["Nano Spores", "Mutagen Sample", "Orokin Cell", "Neurodes"],
+          Phobos: ["Rubedo", "Morphics", "Plastids", "Alloy Plate"],
+          Ceres: ["Alloy Plate", "Circuits", "Orokin Cell", "Detonite Ampule"],
+          Jupiter: ["Salvage", "Hexenon", "Neural Sensors", "Alloy Plate"],
+          Europa: ["Morphics", "Rubedo", "Fieldron Sample", "Control Module"],
+          Saturn: ["Nano Spores", "Plastids", "Orokin Cell", "Detonite Ampule"],
+          Uranus: ["Polymer Bundle", "Plastids", "Gallium", "Detonite Ampule"],
+          Neptune: [
+            "Nano Spores",
+            "Ferrite",
+            "Control Module",
+            "Fieldron Sample",
+          ],
+          Pluto: [
+            "Rubedo",
+            "Morphics",
+            "Plastids",
+            "Alloy Plate",
+            "Fieldron Sample",
+          ],
+          Sedna: ["Rubedo", "Alloy Plate", "Salvage", "Detonite Ampule"],
+          Eris: ["Nano Spores", "Plastids", "Neurodes", "Mutagen Sample"],
+          Void: ["Ferrite", "Rubedo", "Argon Crystal", "Control Module"],
+          "Kuva Fortress": [
+            "Salvage",
+            "Circuits",
+            "Neural Sensors",
+            "Detonite Ampule",
+          ],
+          Zariman: [
+            "Ferrite",
+            "Alloy Plate",
+            "Voidgel Orb",
+            "Entrati Lanthorn",
+          ],
+        };
+        const norm = (s) =>
+          String(s)
+            .toLowerCase()
+            .replace(/[^a-z]/g, "")
+            .replace(/s$/, "");
+        const REGION = new Map();
+        for (const [pl, list] of Object.entries(PLANETS))
+          for (const r of list) {
+            const k = norm(r),
+              e = REGION.get(k) || { name: r, planets: [] };
+            e.planets.push(pl);
+            REGION.set(k, e);
+          }
+        const canon = (name) => {
+          const e = REGION.get(norm(name));
+          return e ? e.name : name;
+        };
         const store = {
           get(k, d) {
             try {
@@ -693,6 +812,7 @@
         let ITEMS = store.get("wrc-items", {});
         let RECIPES = {},
           REC_OK = false;
+        const SPECIAL = { oxium: "spOxium", tellurium: "spTellurium" };
         const pending = new Set(),
           failed = new Set();
         const num = (n) => new Intl.NumberFormat(L).format(n);
@@ -845,9 +965,11 @@
         }
         const pretty = (u) => {
           const s = String(u).split("/").pop() || String(u);
-          return s
-            .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-            .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+          return canon(
+            s
+              .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+              .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2"),
+          );
         };
         function known() {
           const names = new Map(),
@@ -958,13 +1080,13 @@
                         rec = RECIPES[c.u],
                         m = c.c * q;
                       const cost = rec
-                        ? `<p class="needs">${esc(t("partNeeds"))} ${rec[1].map(([u, x]) => `<b>${esc(K.names.get(u) || pretty(u))}</b> ×${esc(num(x * m))}`).join(", ") || esc(t("noRes"))}${rec[0] ? " · " + esc(num(rec[0] * m)) + " " + esc(t("credits")) : ""}</p>`
+                        ? `<p class="needs">${esc(t("partNeeds"))} ${rec[1].map(([u, x]) => `<b>${esc(canon(K.names.get(u) || pretty(u)))}</b> ×${esc(num(x * m))}`).join(", ") || esc(t("noRes"))}${rec[0] ? " · " + esc(num(rec[0] * m)) + " " + esc(t("credits")) : ""}</p>`
                         : "";
                       return `<li class="${got ? "got" : ""}"><label><input type="checkbox" data-own="${esc(k)}" ${got ? "checked" : ""}> ${esc(c.n)}${m > 1 ? " ×" + esc(num(m)) : ""}</label><div class="chips">${dropChips(c.drops)}</div>${got ? "" : cost}</li>`;
                     })
                     .join("")}</ul>`
                 : "";
-              const resHtml = `<p class="needs">${esc(t("needs"))} ${res.length ? res.map((c) => `<b>${esc(c.n)}</b> ×${esc(num(c.c * q))}`).join(", ") : esc(t("noRes"))}</p>`;
+              const resHtml = `<p class="needs">${esc(t("needs"))} ${res.length ? res.map((c) => `<b>${esc(canon(c.n))}</b> ×${esc(num(c.c * q))}`).join(", ") : esc(t("noRes"))}</p>`;
               return `<article class="card">${head}${partHtml}${resHtml}</article>`;
             })
             .join("");
@@ -975,12 +1097,10 @@
           let credits = 0,
             partsMissing = 0;
           const add = (u, name, x) => {
-            const key = u || name,
-              r = res.get(key) || {
-                name: K.names.get(u) || name || pretty(u),
-                need: 0,
-                drops: K.drops.get(u) || [],
-              };
+            const nm = canon(K.names.get(u) || name || pretty(u)),
+              key = norm(nm),
+              r = res.get(key) || { name: nm, need: 0, drops: [] };
+            if (!r.drops.length) r.drops = K.drops.get(u) || [];
             r.need += x;
             res.set(key, r);
           };
@@ -1040,17 +1160,27 @@
     <td><b>${esc(r.name)}</b></td><td class="n">${esc(num(r.need))}</td>
     <td class="n"><input type="number" min="0" inputmode="numeric" data-have="${esc(r.name)}" data-need="${r.need}" value="${Number(S.have[r.name]) || ""}" placeholder="0" aria-label="${esc(t("haveAria", r.name))}"></td>
     <td class="n ${r.miss ? "no" : "ok"}">${esc(r.miss ? num(r.miss) : t("done"))}</td>
-    <td>${
-      r.drops.length
-        ? r.drops
-            .slice(0, 2)
-            .map(([loc, ch]) => `${esc(loc)} <small>${esc(pct(ch))}</small>`)
-            .join("")
-        : `<small>${esc(t("noDropInfo"))}</small>`
-    }</td></tr>`,
+    <td>${where(r)}</td></tr>`,
                 )
                 .join("")}</tbody></table>`
             : "";
+        }
+        function where(r) {
+          const reg = REGION.get(norm(r.name)),
+            sp = SPECIAL[norm(r.name)],
+            out = [];
+          if (reg)
+            out.push(
+              `<span class="reg">${esc(t("planets"))} <b>${reg.planets.map((p) => esc(t("pl_" + p) || p)).join(", ")}</b></span>`,
+            );
+          if (sp) out.push(`<span class="reg">${esc(t(sp))}</span>`);
+          for (const [loc, ch] of r.drops.slice(0, 2))
+            out.push(
+              `<span class="mis">${esc(loc)} <small>${esc(pct(ch))}</small></span>`,
+            );
+          return out.length
+            ? out.join("")
+            : `<small>${esc(t("noDropInfo"))}</small>`;
         }
         function renderAll() {
           renderStatus();
