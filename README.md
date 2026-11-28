@@ -73,9 +73,10 @@ Everything is stored in the visitor's browser via `localStorage`. Nothing is sen
 
 ## Privacy
 
+- Full privacy policy (English and German): https://icehades.github.io/privacy.html
 - No cookies, no tracking, no analytics.
-- No external fonts or CDNs. The site uses the fonts already installed on the device.
-- The visitor's browser requests data directly from warframestat.us, so that service receives the visitor's IP address as part of a normal web request.
+- No external fonts or CDNs.
+- All tools store your data only in your browser. Each tool has a **Backup** button to export and import your data as a file.
 
 ## Credits
 
