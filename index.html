@@ -1,1281 +1,454 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Resource Calculator</title>
-    <meta
-      name="description"
-      content="Unofficial Warframe fan tool: plan what you want to build and see the total credits, resources and parts you need, plus where to farm them."
-    />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%275%27 y=%275%27 width=%2722%27 height=%2722%27 rx=%274%27 fill=%27%238f6a17%27/%3E%3Cpath d=%27M11 21h10M11 16h10M11 11h6%27 stroke=%27%234cc9c0%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"
-    />
-    <style>
-      :root {
-        color-scheme: light dark;
-        --bg: light-dark(#f3efe4, #14130f);
-        --ink: light-dark(#1c1a15, #efe9da);
-        --card: light-dark(#fffdf7, #1e1c17);
-        --line: light-dark(#dcd2bb, #3b362c);
-        --gold: light-dark(#8f6a17, #d9b45a);
-        --void: light-dark(#0b7570, #4cc9c0);
-        --mute: light-dark(#655e4e, #a89f8a);
-        --rust: light-dark(#9c3d27, #e48a72);
-        --soft: light-dark(#ebe4d3, #26231d);
-        --head:
-          "Rajdhani", "Bahnschrift", "DIN Alternate", "Roboto Condensed",
-          "Arial Narrow", system-ui, sans-serif;
-      }
-      :root[data-theme="light"] {
-        color-scheme: light;
-      }
-      :root[data-theme="dark"] {
-        color-scheme: dark;
-      }
-      * {
-        box-sizing: border-box;
-        min-width: 0;
-      }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font:
-          16px/1.55 system-ui,
-          -apple-system,
-          "Segoe UI",
-          Roboto,
-          Ubuntu,
-          "Noto Sans",
-          sans-serif;
-        overflow-x: clip;
-      }
-      h1,
-      h2,
-      h3 {
-        font-family: var(--head);
-        line-height: 1.05;
-        margin: 0;
-        text-wrap: balance;
-        letter-spacing: 0.01em;
-      }
-      .wrap {
-        max-width: 1240px;
-        margin: 0 auto;
-        padding: 0 max(4vw, 16px);
-      }
-      header.top {
-        border-bottom: 3px solid var(--gold);
-        background: var(--soft);
-      }
-      header.top .wrap {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 24px;
-        align-items: end;
-        justify-content: space-between;
-        padding-block: 24px 18px;
-      }
-      h1 {
-        font-size: clamp(32px, 5vw, 46px);
-        font-weight: 700;
-      }
-      .sub {
-        margin: 6px 0 0;
-        color: var(--mute);
-        max-width: 62ch;
-      }
-      .stat {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-      }
-      .pill {
-        font-size: 14px;
-        padding: 6px 12px;
-        border-radius: 99px;
-        border: 1px solid var(--line);
-        background: var(--card);
-      }
-      .pill.live {
-        border-color: var(--void);
-        color: var(--void);
-      }
-      .pill.warn {
-        border-color: var(--rust);
-        color: var(--rust);
-      }
-      button,
-      select,
-      input {
-        font: inherit;
-        color: inherit;
-      }
-      button {
-        min-height: 44px;
-        padding: 0 16px;
-        border-radius: 8px;
-        border: 1px solid var(--gold);
-        background: var(--card);
-        cursor: pointer;
-        font-weight: 600;
-      }
-      button:hover {
-        background: var(--soft);
-      }
-      button:disabled {
-        opacity: 0.55;
-        cursor: default;
-      }
-      :focus-visible {
-        outline: 3px solid var(--void);
-        outline-offset: 2px;
-      }
-      select,
-      .search input {
-        min-height: 44px;
-        font-size: 16px;
-        padding: 0 12px;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--card);
-      }
-      .search input {
-        width: 100%;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-        gap: 28px;
-        padding-block: 28px;
-      }
-      @media (max-width: 860px) {
-        .grid {
-          grid-template-columns: minmax(0, 1fr);
-        }
-      }
-      h2 {
-        font-size: 26px;
-        font-weight: 700;
-        margin-bottom: 12px;
-      }
-      .search ul {
-        list-style: none;
-        margin: 10px 0 0;
-        padding: 0;
-        max-height: 560px;
-        overflow: auto;
-        border-top: 1px solid var(--line);
-      }
-      .search li {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        justify-content: space-between;
-        padding: 8px 2px;
-        border-bottom: 1px solid var(--line);
-      }
-      .search li small {
-        display: block;
-        color: var(--mute);
-        font-size: 13px;
-      }
-      .search li button {
-        min-height: 38px;
-        padding: 0 10px;
-        font-size: 14px;
-        flex: none;
-      }
-      .empty {
-        color: var(--mute);
-        padding: 16px 0;
-      }
-      .queue {
-        display: grid;
-        gap: 16px;
-      }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 16px 18px;
-      }
-      .card header {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 12px;
-        align-items: center;
-      }
-      .card h3 {
-        font-size: 24px;
-        font-weight: 700;
-        flex: 1 1 180px;
-      }
-      .card h3 small {
-        display: block;
-        font:
-          13px/1.4 system-ui,
-          sans-serif;
-        color: var(--mute);
-        font-weight: 400;
-      }
-      .qty {
-        display: inline-flex;
-        align-items: center;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        overflow: hidden;
-      }
-      .qty button {
-        min-height: 38px;
-        min-width: 40px;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        font-size: 18px;
-      }
-      .qty span {
-        min-width: 36px;
-        text-align: center;
-        font-family: var(--head);
-        font-size: 20px;
-        font-weight: 600;
-      }
-      .card header > button {
-        min-height: 38px;
-        font-size: 13px;
-        border-color: var(--line);
-        color: var(--mute);
-      }
-      .card ul {
-        list-style: none;
-        margin: 12px 0 0;
-        padding: 0;
-      }
-      .card li {
-        padding: 9px 0;
-        border-top: 1px solid var(--line);
-      }
-      .card li label {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        font-weight: 600;
-        cursor: pointer;
-        min-height: 30px;
-      }
-      .card li input {
-        width: 20px;
-        height: 20px;
-        accent-color: var(--void);
-      }
-      .card li.got label {
-        color: var(--mute);
-        text-decoration: line-through;
-      }
-      .card li.got .chips {
-        display: none;
-      }
-      .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin: 5px 0 0 30px;
-      }
-      .chip {
-        font-size: 13px;
-        padding: 3px 9px;
-        border-radius: 6px;
-        border: 1px solid var(--line);
-        display: inline-flex;
-        gap: 6px;
-        align-items: center;
-        overflow-wrap: anywhere;
-      }
-      .chip em {
-        font-style: normal;
-        color: var(--mute);
-        white-space: nowrap;
-      }
-      .needs {
-        margin: 10px 0 0;
-        font-size: 14px;
-        color: var(--mute);
-      }
-      .needs b {
-        color: var(--ink);
-        font-weight: 600;
-      }
-      .band {
-        padding-block: 28px;
-        border-top: 1px solid var(--line);
-      }
-      .figs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 40px;
-        margin-bottom: 18px;
-      }
-      .fig b {
-        display: block;
-        font-family: var(--head);
-        font-size: clamp(32px, 5vw, 44px);
-        line-height: 1;
-        color: var(--gold);
-        white-space: nowrap;
-      }
-      .fig span {
-        font-size: 14px;
-        color: var(--mute);
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 15px;
-      }
-      th {
-        text-align: left;
-        font-size: 13px;
-        color: var(--mute);
-        font-weight: 600;
-        padding: 6px 8px;
-        border-bottom: 2px solid var(--gold);
-      }
-      td {
-        padding: 9px 8px;
-        border-bottom: 1px solid var(--line);
-        vertical-align: middle;
-      }
-      td.n,
-      th.n {
-        text-align: right;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-      }
-      td input {
-        width: 110px;
-        min-height: 40px;
-        font-size: 16px;
-        text-align: right;
-        padding: 0 8px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        background: var(--bg);
-      }
-      td small {
-        display: block;
-        color: var(--mute);
-        font-size: 13px;
-      }
-      .reg,
-      .mis {
-        display: block;
-      }
-      .reg b {
-        font-weight: 600;
-      }
-      .mis {
-        font-size: 14px;
-        color: var(--mute);
-      }
-      .ok {
-        color: var(--void);
-      }
-      .no {
-        color: var(--rust);
-        font-weight: 600;
-      }
-      .note {
-        margin-top: 14px;
-        padding: 10px 14px;
-        border-left: 4px solid var(--rust);
-        background: var(--soft);
-        border-radius: 6px;
-        font-size: 14px;
-      }
-      .note.info {
-        border-left-color: var(--gold);
-      }
-      footer {
-        font-size: 13px;
-        color: var(--mute);
-        padding-block: 24px 40px;
-        border-top: 1px solid var(--line);
-      }
-      footer a {
-        color: inherit;
-      }
-      footer p {
-        margin: 0 0 4px;
-      }
-      @media (max-width: 600px) {
-        table {
-          font-size: 13px;
-        }
-        .stack thead {
-          display: none;
-        }
-        .stack tr {
-          display: grid;
-          padding-block: 10px;
-        }
-        .stack td {
-          display: flow-root;
-          border: 0;
-          padding: 3px 0;
-          padding-inline-start: 8em;
-          text-align: start;
-        }
-        .stack td::before {
-          content: attr(data-l);
-          float: inline-start;
-          width: 7.5em;
-          margin-inline-start: -8em;
-          white-space: normal;
-          color: var(--mute);
-        }
-        .stack td:empty {
-          display: none;
-        }
-        .chips {
-          margin-left: 0;
-        }
-      }
-    </style>
-    <script>
-      new MutationObserver(() => {
-        for (const c of document.querySelectorAll(".stack td:not([data-l])")) {
-          let i = 0,
-            p = c;
-          while ((p = p.previousElementSibling)) i += p.colSpan;
-          c.dataset.l = c.closest("table").rows[0].cells[i]?.textContent || "";
-        }
-      }).observe(document, { childList: true, subtree: true });
-    </script>
-  </head>
-  <body>
-    <header class="top">
-      <div class="wrap">
-        <div>
-          <h1 data-i="title">Resource Calculator</h1>
-          <p class="sub" data-i="sub"></p>
-        </div>
-        <div class="stat">
-          <span class="pill" id="status"></span
-          ><button id="refresh" data-i="refresh"></button>
-          <select id="lang" aria-label="Language / Sprache">
-            <option value="en">English</option>
-            <option value="de">Deutsch</option>
-          </select>
-        </div>
-      </div>
-    </header>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resource Calculator</title>
+<meta name="description" content="Unofficial Warframe fan tool: plan what you want to build and see the total credits, resources and parts you need, plus where to farm them.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect x=%275%27 y=%275%27 width=%2722%27 height=%2722%27 rx=%274%27 fill=%27%238f6a17%27/%3E%3Cpath d=%27M11 21h10M11 16h10M11 11h6%27 stroke=%27%234cc9c0%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3efe4,#14130f);--ink:light-dark(#1c1a15,#efe9da);--card:light-dark(#fffdf7,#1e1c17);
+--line:light-dark(#dcd2bb,#3b362c);--gold:light-dark(#8f6a17,#d9b45a);--void:light-dark(#0b7570,#4cc9c0);
+--mute:light-dark(#655e4e,#a89f8a);--rust:light-dark(#9c3d27,#e48a72);--soft:light-dark(#ebe4d3,#26231d);
+--head:"Rajdhani","Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,"Noto Sans",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--head);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.01em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{border-bottom:3px solid var(--gold);background:var(--soft)}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:24px 18px}
+h1{font-size:clamp(32px,5vw,46px);font-weight:700}
+.sub{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.stat{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.pill.live{border-color:var(--void);color:var(--void)}.pill.warn{border-color:var(--rust);color:var(--rust)}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--gold);background:var(--card);cursor:pointer;font-weight:600}
+button:hover{background:var(--soft)}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--void);outline-offset:2px}
+select,.search input{min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.search input{width:100%}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;padding-block:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:26px;font-weight:700;margin-bottom:12px}
+.search ul{list-style:none;margin:10px 0 0;padding:0;max-height:560px;overflow:auto;border-top:1px solid var(--line)}
+.search li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line)}
+.search li small{display:block;color:var(--mute);font-size:13px}
+.search li button{min-height:38px;padding:0 10px;font-size:14px;flex:none}
+.empty{color:var(--mute);padding:16px 0}
+.queue{display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card header{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.card h3{font-size:24px;font-weight:700;flex:1 1 180px}
+.card h3 small{display:block;font:13px/1.4 system-ui,sans-serif;color:var(--mute);font-weight:400}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.qty button{min-height:38px;min-width:40px;padding:0;border:0;border-radius:0;font-size:18px}
+.qty span{min-width:36px;text-align:center;font-family:var(--head);font-size:20px;font-weight:600}
+.card header>button{min-height:38px;font-size:13px;border-color:var(--line);color:var(--mute)}
+.card ul{list-style:none;margin:12px 0 0;padding:0}
+.card li{padding:9px 0;border-top:1px solid var(--line)}
+.card li label{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer;min-height:30px}
+.card li input{width:20px;height:20px;accent-color:var(--void)}
+.card li.got label{color:var(--mute);text-decoration:line-through}.card li.got .chips{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 0 30px}
+.chip{font-size:13px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);display:inline-flex;gap:6px;align-items:center;overflow-wrap:anywhere}
+.chip em{font-style:normal;color:var(--mute);white-space:nowrap}
+.needs{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.needs b{color:var(--ink);font-weight:600}
+.band{padding-block:28px;border-top:1px solid var(--line)}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;margin-bottom:18px}
+.fig b{display:block;font-family:var(--head);font-size:clamp(32px,5vw,44px);line-height:1;color:var(--gold);white-space:nowrap}
+.fig span{font-size:14px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:2px solid var(--gold)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td input{width:110px;min-height:40px;font-size:16px;text-align:right;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+td small{display:block;color:var(--mute);font-size:13px}
+.reg,.mis{display:block}.reg b{font-weight:600}.mis{font-size:14px;color:var(--mute)}
+.ok{color:var(--void)}.no{color:var(--rust);font-weight:600}
+.note{margin-top:14px;padding:10px 14px;border-left:4px solid var(--rust);background:var(--soft);border-radius:6px;font-size:14px}
+.note.info{border-left-color:var(--gold)}
+.overlay{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;align-items:start;justify-content:center;padding:24px 12px;overflow:auto;z-index:9}
+.overlay.open{display:flex}
+.dlg{background:var(--card);border-radius:14px;max-width:720px;width:100%;padding:22px;border-top:4px solid var(--gold)}
+.dlg textarea{width:100%;height:110px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:12px}
+.msg{font-size:14px;color:var(--rust);min-height:1.4em}
+button.main{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.crumbs{font-size:14px;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 14px}.crumbs a{color:var(--gold);font-weight:600;text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.bkh{font-size:19px;margin:18px 0 6px}.row.start{justify-content:flex-start}
+#bkText{margin-top:8px}#bkFile{margin-top:4px;max-width:100%}
+.msg.good{color:var(--void)}
+footer{font-size:13px;color:var(--mute);padding-block:24px 40px;border-top:1px solid var(--line)}
+footer a{color:inherit}footer p{margin:0 0 4px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.chips{margin-left:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><nav class="crumbs" aria-label="Tools"><a href="../" data-i="navHub"></a><a href="../prime-hunt/" data-i="navOther"></a></nav><h1 data-i="title">Resource Calculator</h1><p class="sub" data-i="sub"></p></div>
+  <div class="stat"><span class="pill" id="status"></span><button id="bkOpen" data-i="bkBtn"></button><button id="refresh" data-i="refresh"></button>
+    <select id="lang" aria-label="Language / Sprache"><option value="en">English</option><option value="de">Deutsch</option></select></div>
+</div></header>
 
-    <main class="wrap">
-      <div class="grid">
-        <section class="search" aria-labelledby="h-s">
-          <h2 id="h-s" data-i="searchH"></h2>
-          <input id="q" type="search" autocomplete="off" />
-          <ul id="res"></ul>
-        </section>
-        <section aria-labelledby="h-q">
-          <h2 id="h-q" data-i="queueH"></h2>
-          <div class="queue" id="queue"></div>
-          <p class="note" role="note">
-            <strong data-i="warnH"></strong> <span data-i="warn"></span>
-          </p>
-        </section>
-      </div>
-      <section class="band" aria-labelledby="h-t">
-        <h2 id="h-t" data-i="totalH"></h2>
-        <div class="figs" id="figs"></div>
-        <div id="totals"></div>
-        <p class="note info" role="note" id="limit"></p>
-      </section>
-    </main>
+<main class="wrap">
+  <div class="grid">
+    <section class="search" aria-labelledby="h-s">
+      <h2 id="h-s" data-i="searchH"></h2>
+      <input id="q" type="search" autocomplete="off">
+      <ul id="res"></ul>
+    </section>
+    <section aria-labelledby="h-q">
+      <h2 id="h-q" data-i="queueH"></h2>
+      <div class="queue" id="queue"></div>
+      <p class="note" role="note"><strong data-i="warnH"></strong> <span data-i="warn"></span></p>
+    </section>
+  </div>
+  <section class="band" aria-labelledby="h-t">
+    <h2 id="h-t" data-i="totalH"></h2>
+    <div class="figs" id="figs"></div>
+    <div id="totals"></div>
+    <p class="note info" role="note" id="limit"></p>
+  </section>
+</main>
 
-    <footer>
-      <div class="wrap">
-        <p data-i="foot1"></p>
-        <p>
-          <span data-i="foot2"></span>
-          <a href="https://docs.warframestat.us">warframestat.us</a>
-        </p>
-        <p data-i="foot3"></p>
-      </div>
-    </footer>
+<footer><div class="wrap">
+  <p data-i="foot1"></p>
+  <p><span data-i="foot2"></span> <a href="https://docs.warframestat.us">warframestat.us</a></p>
+  <p data-i="foot3"></p>
+</div></footer>
 
-    <script>
-      {
-        const $ = (s) => document.querySelector(s);
-        const esc = (v) =>
-          String(v ?? "").replace(
-            /[&<>"']/g,
-            (c) =>
-              ({
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#39;",
-              })[c],
-          );
-        const T = {
-          en: {
-            title: "Resource Calculator",
-            sub: "Add what you want to build, tick off the parts you own and enter the resources you have. The page adds everything up and shows where to farm what is missing.",
-            refresh: "Refresh data",
-            searchH: "Find items",
-            searchPh: "e.g. Saryn, Soma, Nikana …",
-            searchAria: "Search item",
-            queueH: "Build queue",
-            add: "Add",
-            added: "+1",
-            noMatch: "No item found.",
-            noData:
-              "No data loaded yet. Check your connection and click “Refresh data”.",
-            emptyQueue:
-              "Nothing planned yet. Search an item on the left and add it.",
-            remove: "Remove",
-            removeAria: (s) => `Remove ${s}`,
-            dec: "Decrease quantity",
-            inc: "Increase quantity",
-            loading: "Loading recipe …",
-            failed: "Recipe could not be loaded.",
-            retry: "Try again",
-            parts: "Parts",
-            noSource: "No drop source listed (market, quest or other)",
-            needs: "Main blueprint needs:",
-            noRes: "no resources",
-            credits: "credits",
-            totalH: "What you need in total",
-            fCredits: "credits",
-            fRes: "resources still missing",
-            fParts: "parts still missing",
-            thRes: "Resource",
-            thNeed: "Needed",
-            thHave: "You have",
-            thMiss: "Missing",
-            thWhere: "Where to farm",
-            done: "Done",
-            haveAria: (r) => `Amount of ${r} you have`,
-            totalsEmpty:
-              "Add items to your build queue to see the totals here.",
-            limit:
-              "Note: part recipes could not be loaded, so the totals only cover the main blueprint. Resources and credits for individual parts (e.g. Chassis, Neuroptics, Systems) are missing.",
-            limitOk:
-              "Totals include the main blueprint and every part you have not ticked off. Ticked parts count as already built. Planet info comes from the WARFRAME Wiki and may lag behind game updates. A few rare resource names may be simplified.",
-            planets: "Enemies & containers on:",
-            spOxium: "Oxium Ospreys in most Corpus missions",
-            spTellurium: "Rare drop in Archwing missions",
-            pl_Mercury: "Mercury",
-            pl_Venus: "Venus",
-            pl_Earth: "Earth",
-            pl_Lua: "Lua",
-            pl_Mars: "Mars",
-            pl_Deimos: "Deimos",
-            pl_Phobos: "Phobos",
-            pl_Ceres: "Ceres",
-            pl_Jupiter: "Jupiter",
-            pl_Europa: "Europa",
-            pl_Saturn: "Saturn",
-            pl_Uranus: "Uranus",
-            pl_Neptune: "Neptune",
-            pl_Pluto: "Pluto",
-            pl_Sedna: "Sedna",
-            pl_Eris: "Eris",
-            pl_Void: "Void",
-            "pl_Kuva Fortress": "Kuva Fortress",
-            pl_Zariman: "Zariman",
-            partNeeds: "Crafting needs:",
-            noDropInfo: "No drop info in the data",
-            warnH: "Heads-up:",
-            warn: "Your queue and amounts are stored only in this browser. Clearing your browsing history or site data, or using private mode, deletes them. They do not sync to other devices or browsers.",
-            foot1:
-              "Unofficial fan site, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.",
-            foot2:
-              "Data: warframe-public-export-plus and community project WFCD –",
-            foot3:
-              "Your data is stored only in your browser (localStorage), never on a server.",
-            stLoading: "Loading data …",
-            stLive: (x) => `Live data · ${x}`,
-            stCache: (x) => `Data from ${x}`,
-            stNone: "No data loaded",
-            Warframes: "Warframe",
-            Archwing: "Archwing",
-            Primary: "Primary",
-            Secondary: "Secondary",
-            Melee: "Melee",
-            "Arch-Gun": "Arch-Gun",
-            "Arch-Melee": "Arch-Melee",
-          },
-          de: {
-            title: "Ressourcen-Rechner",
-            sub: "Füg hinzu, was du bauen willst, hak vorhandene Teile ab und trag deine Ressourcen ein. Die Seite rechnet alles zusammen und zeigt, wo du Fehlendes farmst.",
-            refresh: "Daten aktualisieren",
-            searchH: "Items suchen",
-            searchPh: "z. B. Saryn, Soma, Nikana …",
-            searchAria: "Item suchen",
-            queueH: "Bauliste",
-            add: "Hinzufügen",
-            added: "+1",
-            noMatch: "Kein Item gefunden.",
-            noData:
-              "Noch keine Daten geladen. Prüf deine Verbindung und klick auf „Daten aktualisieren“.",
-            emptyQueue:
-              "Noch nichts geplant. Such links ein Item und füg es hinzu.",
-            remove: "Entfernen",
-            removeAria: (s) => `${s} entfernen`,
-            dec: "Anzahl verringern",
-            inc: "Anzahl erhöhen",
-            loading: "Lade Bauplan …",
-            failed: "Bauplan konnte nicht geladen werden.",
-            retry: "Erneut versuchen",
-            parts: "Teile",
-            noSource: "Keine Drop-Quelle angegeben (Markt, Quest oder anderes)",
-            needs: "Haupt-Bauplan braucht:",
-            noRes: "keine Ressourcen",
-            credits: "Credits",
-            totalH: "Das brauchst du insgesamt",
-            fCredits: "Credits",
-            fRes: "Ressourcen fehlen noch",
-            fParts: "Teile fehlen noch",
-            thRes: "Ressource",
-            thNeed: "Benötigt",
-            thHave: "Du hast",
-            thMiss: "Fehlt",
-            thWhere: "Wo farmen",
-            done: "Fertig",
-            haveAria: (r) => `Vorhandene Menge ${r}`,
-            totalsEmpty:
-              "Füg Items zur Bauliste hinzu, dann siehst du hier die Summen.",
-            limit:
-              "Hinweis: Die Teile-Baupläne konnten nicht geladen werden, die Summen enthalten daher nur den Haupt-Bauplan. Ressourcen und Credits für einzelne Teile (z. B. Chassis, Neuroptik, Systeme) fehlen.",
-            limitOk:
-              "Die Summen enthalten den Haupt-Bauplan und alle Teile, die du nicht abgehakt hast. Abgehakte Teile gelten als schon gebaut. Die Planeten-Infos stammen aus dem WARFRAME Wiki und können nach Spiel-Updates veraltet sein. Einige seltene Ressourcennamen können vereinfacht sein.",
-            planets: "Gegner & Kisten auf:",
-            spOxium: "Oxium-Ospreys in den meisten Corpus-Missionen",
-            spTellurium: "Seltener Drop in Archwing-Missionen",
-            pl_Mercury: "Merkur",
-            pl_Venus: "Venus",
-            pl_Earth: "Erde",
-            pl_Lua: "Lua",
-            pl_Mars: "Mars",
-            pl_Deimos: "Deimos",
-            pl_Phobos: "Phobos",
-            pl_Ceres: "Ceres",
-            pl_Jupiter: "Jupiter",
-            pl_Europa: "Europa",
-            pl_Saturn: "Saturn",
-            pl_Uranus: "Uranus",
-            pl_Neptune: "Neptun",
-            pl_Pluto: "Pluto",
-            pl_Sedna: "Sedna",
-            pl_Eris: "Eris",
-            pl_Void: "Void",
-            "pl_Kuva Fortress": "Kuva-Festung",
-            pl_Zariman: "Zariman",
-            partNeeds: "Bauen braucht:",
-            noDropInfo: "Keine Drop-Infos in den Daten",
-            warnH: "Achtung:",
-            warn: "Deine Bauliste und Mengen werden nur in diesem Browser gespeichert. Wenn du den Browserverlauf bzw. die Website-Daten löschst oder im privaten Modus surfst, sind sie weg. Auf anderen Geräten oder Browsern siehst du sie nicht.",
-            foot1:
-              "Inoffizielle Fan-Seite, nicht mit Digital Extremes verbunden oder von ihnen autorisiert. Warframe ist eine Marke von Digital Extremes Ltd.",
-            foot2:
-              "Daten: warframe-public-export-plus und Community-Projekt WFCD –",
-            foot3:
-              "Deine Daten werden nur in deinem Browser gespeichert (localStorage), nicht auf einem Server.",
-            stLoading: "Lade Daten …",
-            stLive: (x) => `Live-Daten · ${x}`,
-            stCache: (x) => `Daten vom ${x}`,
-            stNone: "Keine Daten geladen",
-            Warframes: "Warframe",
-            Archwing: "Archwing",
-            Primary: "Primärwaffe",
-            Secondary: "Sekundärwaffe",
-            Melee: "Nahkampf",
-            "Arch-Gun": "Arch-Gewehr",
-            "Arch-Melee": "Arch-Nahkampf",
-          },
-        };
-        const DAY = 864e5,
-          API = "https://api.warframestat.us",
-          RECIPES_URL =
-            "https://cdn.jsdelivr.net/gh/calamity-inc/warframe-public-export-plus@senpai/ExportRecipes.json";
-        const CATS = [
-          "Warframes",
-          "Archwing",
-          "Primary",
-          "Secondary",
-          "Melee",
-          "Arch-Gun",
-          "Arch-Melee",
-        ];
-        const PLANETS = {
-          Mercury: ["Ferrite", "Polymer Bundle", "Morphics", "Detonite Ampule"],
-          Venus: [
-            "Alloy Plate",
-            "Polymer Bundle",
-            "Circuits",
-            "Fieldron Sample",
-          ],
-          Earth: ["Ferrite", "Rubedo", "Neurodes", "Detonite Ampule"],
-          Lua: ["Ferrite", "Rubedo", "Neurodes", "Detonite Ampule"],
-          Mars: ["Morphics", "Salvage", "Gallium", "Fieldron Sample"],
-          Deimos: ["Nano Spores", "Mutagen Sample", "Orokin Cell", "Neurodes"],
-          Phobos: ["Rubedo", "Morphics", "Plastids", "Alloy Plate"],
-          Ceres: ["Alloy Plate", "Circuits", "Orokin Cell", "Detonite Ampule"],
-          Jupiter: ["Salvage", "Hexenon", "Neural Sensors", "Alloy Plate"],
-          Europa: ["Morphics", "Rubedo", "Fieldron Sample", "Control Module"],
-          Saturn: ["Nano Spores", "Plastids", "Orokin Cell", "Detonite Ampule"],
-          Uranus: ["Polymer Bundle", "Plastids", "Gallium", "Detonite Ampule"],
-          Neptune: [
-            "Nano Spores",
-            "Ferrite",
-            "Control Module",
-            "Fieldron Sample",
-          ],
-          Pluto: [
-            "Rubedo",
-            "Morphics",
-            "Plastids",
-            "Alloy Plate",
-            "Fieldron Sample",
-          ],
-          Sedna: ["Rubedo", "Alloy Plate", "Salvage", "Detonite Ampule"],
-          Eris: ["Nano Spores", "Plastids", "Neurodes", "Mutagen Sample"],
-          Void: ["Ferrite", "Rubedo", "Argon Crystal", "Control Module"],
-          "Kuva Fortress": [
-            "Salvage",
-            "Circuits",
-            "Neural Sensors",
-            "Detonite Ampule",
-          ],
-          Zariman: [
-            "Ferrite",
-            "Alloy Plate",
-            "Voidgel Orb",
-            "Entrati Lanthorn",
-          ],
-        };
-        const norm = (s) =>
-          String(s)
-            .toLowerCase()
-            .replace(/[^a-z]/g, "")
-            .replace(/s$/, "");
-        const REGION = new Map();
-        for (const [pl, list] of Object.entries(PLANETS))
-          for (const r of list) {
-            const k = norm(r),
-              e = REGION.get(k) || { name: r, planets: [] };
-            e.planets.push(pl);
-            REGION.set(k, e);
-          }
-        const canon = (name) => {
-          const e = REGION.get(norm(name));
-          return e ? e.name : name;
-        };
-        const store = {
-          get(k, d) {
-            try {
-              const v = localStorage.getItem(k);
-              return v ? JSON.parse(v) : d;
-            } catch (e) {
-              return d;
-            }
-          },
-          set(k, v) {
-            try {
-              localStorage.setItem(k, JSON.stringify(v));
-              return true;
-            } catch (e) {
-              return false;
-            }
-          },
-        };
-        let S = Object.assign(
-          { queue: [], owned: {}, have: {}, lang: "" },
-          store.get("wrc-v1", {}),
-        );
-        const save = () => store.set("wrc-v1", S);
-        let L = T[S.lang] ? S.lang : "en";
-        const t = (k, ...a) => {
-          const v = (T[L] && T[L][k]) ?? T.en[k] ?? k;
-          return typeof v === "function" ? v(...a) : v;
-        };
-        let LIST = [],
-          SRC = "",
-          WHEN = null;
-        let ITEMS = store.get("wrc-items", {});
-        let RECIPES = {},
-          REC_OK = false;
-        const SPECIAL = { oxium: "spOxium", tellurium: "spTellurium" };
-        const pending = new Set(),
-          failed = new Set();
-        const num = (n) => new Intl.NumberFormat(L).format(n);
-        const pct = (n) =>
-          new Intl.NumberFormat(L, { maximumFractionDigits: 2 }).format(n) +
-          " %";
-        const isPart = (c) => /\/(Recipes|Weapons|Powersuits)\//.test(c.u);
+<div class="overlay" id="bdlg" role="dialog" aria-modal="true" aria-labelledby="h-bk"><div class="dlg">
+  <h2 id="h-bk" data-i="bkH"></h2>
+  <p data-i="bkP"></p>
+  <h3 class="bkh" data-i="bkExpH"></h3>
+  <div class="row start"><button class="main" id="bkDown" data-i="bkDown"></button><button id="bkCopy" data-i="bkCopy"></button></div>
+  <h3 class="bkh" data-i="bkImpH"></h3>
+  <p data-i="bkImpP"></p>
+  <input type="file" accept=".json,application/json" id="bkFile">
+  <textarea id="bkText"></textarea>
+  <p class="msg" id="bkMsg" role="status"></p>
+  <div class="row"><button id="bkClose" data-i="close"></button><button class="main" id="bkApply" data-i="bkApply"></button></div>
+</div></div>
 
-        async function getJSON(u) {
-          const r = await fetch(u);
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          return r.json();
-        }
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T={
+en:{title:'Resource Calculator',sub:'Add what you want to build, tick off the parts you own and enter the resources you have. The page adds everything up and shows where to farm what is missing.',
+ refresh:'Refresh data',searchH:'Find items',searchPh:'e.g. Saryn, Soma, Nikana …',searchAria:'Search item',queueH:'Build queue',add:'Add',added:'+1',
+ noMatch:'No item found.',noData:'No data loaded yet. Check your connection and click “Refresh data”.',emptyQueue:'Nothing planned yet. Search an item on the left and add it.',
+ remove:'Remove',removeAria:s=>`Remove ${s}`,dec:'Decrease quantity',inc:'Increase quantity',loading:'Loading recipe …',failed:'Recipe could not be loaded.',retry:'Try again',
+ parts:'Parts',noSource:'No drop source listed (market, quest or other)',needs:'Main blueprint needs:',noRes:'no resources',credits:'credits',
+ totalH:'What you need in total',fCredits:'credits',fRes:'resources still missing',fParts:'parts still missing',
+ thRes:'Resource',thNeed:'Needed',thHave:'You have',thMiss:'Missing',thWhere:'Where to farm',done:'Done',haveAria:r=>`Amount of ${r} you have`,
+ totalsEmpty:'Add items to your build queue to see the totals here.',
+ limit:'Note: part recipes could not be loaded, so the totals only cover the main blueprint. Resources and credits for individual parts (e.g. Chassis, Neuroptics, Systems) are missing.',
+ limitOk:'Totals include the main blueprint and every part you have not ticked off. Ticked parts count as already built. Planet info comes from the WARFRAME Wiki and may lag behind game updates. A few rare resource names may be simplified.',
+ planets:'Enemies & containers on:',spOxium:'Oxium Ospreys in most Corpus missions',spTellurium:'Rare drop in Archwing missions',
+ pl_Mercury:'Mercury',pl_Venus:'Venus',pl_Earth:'Earth',pl_Lua:'Lua',pl_Mars:'Mars',pl_Deimos:'Deimos',pl_Phobos:'Phobos',pl_Ceres:'Ceres',pl_Jupiter:'Jupiter',pl_Europa:'Europa',pl_Saturn:'Saturn',pl_Uranus:'Uranus',pl_Neptune:'Neptune',pl_Pluto:'Pluto',pl_Sedna:'Sedna',pl_Eris:'Eris',pl_Void:'Void','pl_Kuva Fortress':'Kuva Fortress',pl_Zariman:'Zariman',
+ partNeeds:'Crafting needs:',noDropInfo:'No drop info in the data',
+ warnH:'Heads-up:',warn:'Your queue and amounts are stored only in this browser. Clearing your browsing history or site data, or using private mode, deletes them. They do not sync to other devices or browsers.',
+ foot1:'Unofficial fan site, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.',foot2:'Data: warframe-public-export-plus and community project WFCD –',foot3:'Your data is stored only in your browser (localStorage), never on a server.',
+ bkBtn:'Backup',bkH:'Backup',bkP:'Save your data as a file to keep it safe or move it to another device or browser.',bkExpH:'Export',bkDown:'Download file',bkCopy:'Copy to clipboard',
+ bkImpH:'Import',bkImpP:'Pick a backup file or paste its content below. Importing replaces your current data.',bkApply:'Import',bkAria:'Backup content',
+ bkDownOk:'Download started.',bkDownFail:'Download is blocked here. Use “Copy to clipboard” instead.',bkCopyOk:'Copied to clipboard.',bkCopyFail:'Copying is blocked here. The content is shown below: select it and copy it by hand.',
+ bkEmpty:'Pick a file or paste a backup first.',bkJSON:'This is not valid JSON.',bkWrong:'This backup belongs to a different tool.',bkBad:'This file does not look like a backup of this tool.',
+ bkConfirm:'This replaces your current data. Click “Import” again to confirm.',bkDone:'Backup imported.',bkFileErr:'Could not read the file.',
+ navHub:'← All tools',
+ navOther:'Prime Hunt Planner →',close:'Close',
+ stLoading:'Loading data …',stLive:x=>`Live data · ${x}`,stCache:x=>`Data from ${x}`,stNone:'No data loaded',
+ Warframes:'Warframe',Archwing:'Archwing',Primary:'Primary',Secondary:'Secondary',Melee:'Melee','Arch-Gun':'Arch-Gun','Arch-Melee':'Arch-Melee'},
+de:{title:'Ressourcen-Rechner',sub:'Füg hinzu, was du bauen willst, hak vorhandene Teile ab und trag deine Ressourcen ein. Die Seite rechnet alles zusammen und zeigt, wo du Fehlendes farmst.',
+ refresh:'Daten aktualisieren',searchH:'Items suchen',searchPh:'z. B. Saryn, Soma, Nikana …',searchAria:'Item suchen',queueH:'Bauliste',add:'Hinzufügen',added:'+1',
+ noMatch:'Kein Item gefunden.',noData:'Noch keine Daten geladen. Prüf deine Verbindung und klick auf „Daten aktualisieren“.',emptyQueue:'Noch nichts geplant. Such links ein Item und füg es hinzu.',
+ remove:'Entfernen',removeAria:s=>`${s} entfernen`,dec:'Anzahl verringern',inc:'Anzahl erhöhen',loading:'Lade Bauplan …',failed:'Bauplan konnte nicht geladen werden.',retry:'Erneut versuchen',
+ parts:'Teile',noSource:'Keine Drop-Quelle angegeben (Markt, Quest oder anderes)',needs:'Haupt-Bauplan braucht:',noRes:'keine Ressourcen',credits:'Credits',
+ totalH:'Das brauchst du insgesamt',fCredits:'Credits',fRes:'Ressourcen fehlen noch',fParts:'Teile fehlen noch',
+ thRes:'Ressource',thNeed:'Benötigt',thHave:'Du hast',thMiss:'Fehlt',thWhere:'Wo farmen',done:'Fertig',haveAria:r=>`Vorhandene Menge ${r}`,
+ totalsEmpty:'Füg Items zur Bauliste hinzu, dann siehst du hier die Summen.',
+ limit:'Hinweis: Die Teile-Baupläne konnten nicht geladen werden, die Summen enthalten daher nur den Haupt-Bauplan. Ressourcen und Credits für einzelne Teile (z. B. Chassis, Neuroptik, Systeme) fehlen.',
+ limitOk:'Die Summen enthalten den Haupt-Bauplan und alle Teile, die du nicht abgehakt hast. Abgehakte Teile gelten als schon gebaut. Die Planeten-Infos stammen aus dem WARFRAME Wiki und können nach Spiel-Updates veraltet sein. Einige seltene Ressourcennamen können vereinfacht sein.',
+ planets:'Gegner & Kisten auf:',spOxium:'Oxium-Ospreys in den meisten Corpus-Missionen',spTellurium:'Seltener Drop in Archwing-Missionen',
+ pl_Mercury:'Merkur',pl_Venus:'Venus',pl_Earth:'Erde',pl_Lua:'Lua',pl_Mars:'Mars',pl_Deimos:'Deimos',pl_Phobos:'Phobos',pl_Ceres:'Ceres',pl_Jupiter:'Jupiter',pl_Europa:'Europa',pl_Saturn:'Saturn',pl_Uranus:'Uranus',pl_Neptune:'Neptun',pl_Pluto:'Pluto',pl_Sedna:'Sedna',pl_Eris:'Eris',pl_Void:'Void','pl_Kuva Fortress':'Kuva-Festung',pl_Zariman:'Zariman',
+ partNeeds:'Bauen braucht:',noDropInfo:'Keine Drop-Infos in den Daten',
+ warnH:'Achtung:',warn:'Deine Bauliste und Mengen werden nur in diesem Browser gespeichert. Wenn du den Browserverlauf bzw. die Website-Daten löschst oder im privaten Modus surfst, sind sie weg. Auf anderen Geräten oder Browsern siehst du sie nicht.',
+ foot1:'Inoffizielle Fan-Seite, nicht mit Digital Extremes verbunden oder von ihnen autorisiert. Warframe ist eine Marke von Digital Extremes Ltd.',foot2:'Daten: warframe-public-export-plus und Community-Projekt WFCD –',foot3:'Deine Daten werden nur in deinem Browser gespeichert (localStorage), nicht auf einem Server.',
+ bkBtn:'Backup',bkH:'Backup',bkP:'Speichere deine Daten als Datei, um sie zu sichern oder auf ein anderes Gerät oder in einen anderen Browser mitzunehmen.',bkExpH:'Exportieren',bkDown:'Datei herunterladen',bkCopy:'In Zwischenablage kopieren',
+ bkImpH:'Importieren',bkImpP:'Wähle eine Backup-Datei oder füge ihren Inhalt unten ein. Der Import ersetzt deine aktuellen Daten.',bkApply:'Importieren',bkAria:'Backup-Inhalt',
+ bkDownOk:'Download gestartet.',bkDownFail:'Download ist hier blockiert. Nutze stattdessen „In Zwischenablage kopieren“.',bkCopyOk:'In die Zwischenablage kopiert.',bkCopyFail:'Kopieren ist hier blockiert. Der Inhalt steht unten: markiere ihn und kopiere ihn von Hand.',
+ bkEmpty:'Wähle zuerst eine Datei oder füge ein Backup ein.',bkJSON:'Das ist kein gültiges JSON.',bkWrong:'Dieses Backup gehört zu einem anderen Tool.',bkBad:'Diese Datei sieht nicht wie ein Backup dieses Tools aus.',
+ bkConfirm:'Das ersetzt deine aktuellen Daten. Klick zur Bestätigung noch einmal auf „Importieren“.',bkDone:'Backup importiert.',bkFileErr:'Datei konnte nicht gelesen werden.',
+ navHub:'← Alle Tools',
+ navOther:'Prime-Jagd-Planer →',close:'Schließen',
+ stLoading:'Lade Daten …',stLive:x=>`Live-Daten · ${x}`,stCache:x=>`Daten vom ${x}`,stNone:'Keine Daten geladen',
+ Warframes:'Warframe',Archwing:'Archwing',Primary:'Primärwaffe',Secondary:'Sekundärwaffe',Melee:'Nahkampf','Arch-Gun':'Arch-Gewehr','Arch-Melee':'Arch-Nahkampf'}
+};
+const DAY=864e5,API='https://api.warframestat.us',RECIPES_URL='https://cdn.jsdelivr.net/gh/calamity-inc/warframe-public-export-plus@senpai/ExportRecipes.json';
+const CATS=['Warframes','Archwing','Primary','Secondary','Melee','Arch-Gun','Arch-Melee'];
+const PLANETS={
+ Mercury:['Ferrite','Polymer Bundle','Morphics','Detonite Ampule'],
+ Venus:['Alloy Plate','Polymer Bundle','Circuits','Fieldron Sample'],
+ Earth:['Ferrite','Rubedo','Neurodes','Detonite Ampule'],
+ Lua:['Ferrite','Rubedo','Neurodes','Detonite Ampule'],
+ Mars:['Morphics','Salvage','Gallium','Fieldron Sample'],
+ Deimos:['Nano Spores','Mutagen Sample','Orokin Cell','Neurodes'],
+ Phobos:['Rubedo','Morphics','Plastids','Alloy Plate'],
+ Ceres:['Alloy Plate','Circuits','Orokin Cell','Detonite Ampule'],
+ Jupiter:['Salvage','Hexenon','Neural Sensors','Alloy Plate'],
+ Europa:['Morphics','Rubedo','Fieldron Sample','Control Module'],
+ Saturn:['Nano Spores','Plastids','Orokin Cell','Detonite Ampule'],
+ Uranus:['Polymer Bundle','Plastids','Gallium','Detonite Ampule'],
+ Neptune:['Nano Spores','Ferrite','Control Module','Fieldron Sample'],
+ Pluto:['Rubedo','Morphics','Plastids','Alloy Plate','Fieldron Sample'],
+ Sedna:['Rubedo','Alloy Plate','Salvage','Detonite Ampule'],
+ Eris:['Nano Spores','Plastids','Neurodes','Mutagen Sample'],
+ Void:['Ferrite','Rubedo','Argon Crystal','Control Module'],
+ 'Kuva Fortress':['Salvage','Circuits','Neural Sensors','Detonite Ampule'],
+ Zariman:['Ferrite','Alloy Plate','Voidgel Orb','Entrati Lanthorn']
+};
+const norm=s=>String(s).toLowerCase().replace(/[^a-z]/g,'').replace(/s$/,'');
+const REGION=new Map();
+for(const [pl,list] of Object.entries(PLANETS))for(const r of list){const k=norm(r),e=REGION.get(k)||{name:r,planets:[]};e.planets.push(pl);REGION.set(k,e)}
+const canon=name=>{const e=REGION.get(norm(name));return e?e.name:name};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+let S=Object.assign({queue:[],owned:{},have:{},lang:''},store.get('wrc-v1',{}));
+const save=()=>store.set('wrc-v1',S);
+let L=T[S.lang]?S.lang:'en';
+const t=(k,...a)=>{const v=(T[L]&&T[L][k])??T.en[k]??k;return typeof v==='function'?v(...a):v};
+let LIST=[],SRC='',WHEN=null;
+let ITEMS=store.get('wrc-items',{});
+let RECIPES={},REC_OK=false;
+const SPECIAL={oxium:'spOxium',tellurium:'spTellurium'};
+const pending=new Set(),failed=new Set();
+const num=n=>new Intl.NumberFormat(L).format(n);
+const pct=n=>new Intl.NumberFormat(L,{maximumFractionDigits:2}).format(n)+' %';
+const isPart=c=>/\/(Recipes|Weapons|Powersuits)\//.test(c.u);
 
-        async function loadList(force) {
-          const c = store.get("wrc-list", null),
-            ok = c && Array.isArray(c.items) && c.items.length;
-          if (ok && !force && Date.now() - new Date(c.when).getTime() < DAY) {
-            LIST = c.items;
-            SRC = "cache";
-            WHEN = new Date(c.when);
-            return;
-          }
-          setStatus(t("stLoading"), "");
-          try {
-            const res = await Promise.all([
-              getJSON(API + "/warframes/?only=name,category"),
-              getJSON(API + "/weapons/?only=name,category"),
-            ]);
-            const seen = new Set(),
-              out = [];
-            for (const arr of res)
-              if (Array.isArray(arr))
-                for (const x of arr) {
-                  const n = x && typeof x.name === "string" ? x.name : "",
-                    cat = x && typeof x.category === "string" ? x.category : "";
-                  if (!n || !CATS.includes(cat) || seen.has(n)) continue;
-                  seen.add(n);
-                  out.push([n, cat]);
-                }
-            if (!out.length) throw new Error("empty");
-            out.sort((a, b) => a[0].localeCompare(b[0]));
-            LIST = out;
-            SRC = "live";
-            WHEN = new Date();
-            store.set("wrc-list", { when: WHEN, items: out });
-          } catch (e) {
-            if (ok) {
-              LIST = c.items;
-              SRC = "cache";
-              WHEN = new Date(c.when);
-            } else {
-              LIST = [];
-              SRC = "none";
-            }
-          }
-        }
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
-        function compact(d) {
-          const comps = (Array.isArray(d.components) ? d.components : [])
-            .map((c) => ({
-              n: String(c.name || ""),
-              u: String(c.uniqueName || ""),
-              c: Number(c.itemCount) || 1,
-              drops: (Array.isArray(c.drops) ? c.drops : [])
-                .filter((x) => x && x.location)
-                .sort(
-                  (a, b) => (Number(b.chance) || 0) - (Number(a.chance) || 0),
-                )
-                .slice(0, 3)
-                .map((x) => [String(x.location), Number(x.chance) || 0]),
-            }))
-            .filter((c) => c.n);
-          return {
-            name: String(d.name || ""),
-            cat: String(d.category || ""),
-            bp: Number(d.buildPrice) || 0,
-            comps,
-          };
-        }
-        function persistItems() {
-          const keep = new Set(S.queue.map((q) => q.n)),
-            now = Date.now();
-          for (const k of Object.keys(ITEMS))
-            if (!keep.has(k) && now - ITEMS[k].when > DAY) delete ITEMS[k];
-          store.set("wrc-items", ITEMS);
-        }
-        async function fetchItem(name, force) {
-          const c = ITEMS[name];
-          if (c && !force && Date.now() - c.when < DAY) return;
-          if (pending.has(name)) return;
-          pending.add(name);
-          failed.delete(name);
-          renderQueue();
-          try {
-            const d = await getJSON(
-              `${API}/items/${encodeURIComponent(name.toLowerCase())}/?only=name,category,buildPrice,components`,
-            );
-            const raw = Array.isArray(d)
-              ? d.find((x) => x && x.name === name) || {}
-              : d;
-            const it = compact(raw || {});
-            if (it.name.toLowerCase() !== name.toLowerCase())
-              throw new Error("mismatch");
-            ITEMS[name] = { when: Date.now(), d: it };
-            persistItems();
-          } catch (e) {
-            if (!c) failed.add(name);
-          }
-          pending.delete(name);
-          renderAll();
-        }
-        async function loadRecipes(force) {
-          const c = store.get("wrc-recipes", null),
-            ok = c && c.r && typeof c.r === "object";
-          if (ok && !force && Date.now() - c.when < DAY) {
-            RECIPES = c.r;
-            REC_OK = true;
-            return;
-          }
-          try {
-            const d = await getJSON(RECIPES_URL);
-            if (!d || typeof d !== "object") throw new Error("format");
-            const r = {};
-            for (const v of Object.values(d)) {
-              if (
-                !v ||
-                typeof v.resultType !== "string" ||
-                !v.resultType.startsWith("/Lotus/Types/Recipes/") ||
-                !Array.isArray(v.ingredients)
-              )
-                continue;
-              r[v.resultType] = [
-                Number(v.buildPrice) || 0,
-                v.ingredients
-                  .filter((i) => i && typeof i.ItemType === "string")
-                  .map((i) => [i.ItemType, Number(i.ItemCount) || 1]),
-              ];
-            }
-            if (!Object.keys(r).length) throw new Error("empty");
-            RECIPES = r;
-            REC_OK = true;
-            store.set("wrc-recipes", { when: Date.now(), r });
-          } catch (e) {
-            if (ok) {
-              RECIPES = c.r;
-              REC_OK = true;
-            }
-          }
-        }
-        const pretty = (u) => {
-          const s = String(u).split("/").pop() || String(u);
-          return canon(
-            s
-              .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-              .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2"),
-          );
-        };
-        function known() {
-          const names = new Map(),
-            drops = new Map();
-          for (const v of Object.values(ITEMS))
-            for (const c of (v.d && v.d.comps) || [])
-              if (c.u && !isPart(c)) {
-                names.set(c.u, c.n);
-                if (c.drops.length && !drops.has(c.u)) drops.set(c.u, c.drops);
-              }
-          return { names, drops };
-        }
-        async function syncQueue(force) {
-          for (const q of [...S.queue]) await fetchItem(q.n, force);
-        }
+async function loadList(force){
+  const c=store.get('wrc-list',null),ok=c&&Array.isArray(c.items)&&c.items.length;
+  if(ok&&!force&&Date.now()-new Date(c.when).getTime()<DAY){LIST=c.items;SRC='cache';WHEN=new Date(c.when);return}
+  setStatus(t('stLoading'),'');
+  try{
+    const res=await Promise.all([getJSON(API+'/warframes/?only=name,category'),getJSON(API+'/weapons/?only=name,category')]);
+    const seen=new Set(),out=[];
+    for(const arr of res)if(Array.isArray(arr))for(const x of arr){
+      const n=x&&typeof x.name==='string'?x.name:'',cat=x&&typeof x.category==='string'?x.category:'';
+      if(!n||!CATS.includes(cat)||seen.has(n))continue;seen.add(n);out.push([n,cat]);
+    }
+    if(!out.length)throw new Error('empty');
+    out.sort((a,b)=>a[0].localeCompare(b[0]));
+    LIST=out;SRC='live';WHEN=new Date();store.set('wrc-list',{when:WHEN,items:out});
+  }catch(e){
+    if(ok){LIST=c.items;SRC='cache';WHEN=new Date(c.when)}else{LIST=[];SRC='none'}
+  }
+}
 
-        function setStatus(x, cls) {
-          const s = $("#status");
-          s.textContent = x;
-          s.className = "pill " + cls;
-        }
-        function applyLang() {
-          document.documentElement.lang = L;
-          document.title = t("title");
-          for (const el of document.querySelectorAll("[data-i]"))
-            el.textContent = t(el.dataset.i);
-          $("#q").placeholder = t("searchPh");
-          $("#q").setAttribute("aria-label", t("searchAria"));
-          $("#lang").value = L;
-        }
-        function renderStatus() {
-          const when = WHEN
-            ? WHEN.toLocaleString(L, { dateStyle: "short", timeStyle: "short" })
-            : "";
-          if (SRC === "live")
-            setStatus(
-              t(
-                "stLive",
-                WHEN.toLocaleTimeString(L, {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }),
-              ),
-              "live",
-            );
-          else if (SRC === "cache") setStatus(t("stCache", when), "");
-          else if (SRC === "none") setStatus(t("stNone"), "warn");
-        }
-        function renderSearch() {
-          if (!LIST.length) {
-            $("#res").innerHTML =
-              `<li class="empty">${esc(SRC === "none" ? t("noData") : t("stLoading"))}</li>`;
-            return;
-          }
-          const q = $("#q").value.trim().toLowerCase();
-          const list = LIST.filter(
-            ([n]) => !q || n.toLowerCase().includes(q),
-          ).slice(0, 60);
-          $("#res").innerHTML = list.length
-            ? list
-                .map(([n, cat]) => {
-                  const inQ = S.queue.some((x) => x.n === n);
-                  return `<li><span><b>${esc(n)}</b><small>${esc(t(cat))}</small></span><button data-add="${esc(n)}">${esc(inQ ? t("added") : t("add"))}</button></li>`;
-                })
-                .join("")
-            : `<li class="empty">${esc(t("noMatch"))}</li>`;
-        }
-        function dropChips(drops) {
-          return drops.length
-            ? drops
-                .slice(0, 2)
-                .map(
-                  ([loc, ch]) =>
-                    `<span class="chip">${esc(loc)} <em>${esc(pct(ch))}</em></span>`,
-                )
-                .join("")
-            : `<span class="chip"><em>${esc(t("noSource"))}</em></span>`;
-        }
-        function renderQueue() {
-          if (!S.queue.length) {
-            $("#queue").innerHTML =
-              `<p class="empty">${esc(t("emptyQueue"))}</p>`;
-            return;
-          }
-          $("#queue").innerHTML = S.queue
-            .map(({ n, q }) => {
-              const it = ITEMS[n] && ITEMS[n].d,
-                cat = it
-                  ? it.cat
-                  : (LIST.find((x) => x[0] === n) || [])[1] || "";
-              const head = `<header><h3>${esc(n)}<small>${esc(t(cat))}${it && it.bp ? " · " + esc(num(it.bp * q)) + " " + esc(t("credits")) : ""}</small></h3>
-      <span class="qty"><button data-dec="${esc(n)}" aria-label="${esc(t("dec"))}">−</button><span>${q}</span><button data-inc="${esc(n)}" aria-label="${esc(t("inc"))}">+</button></span>
-      <button data-rm="${esc(n)}" aria-label="${esc(t("removeAria", n))}">${esc(t("remove"))}</button></header>`;
-              if (!it) {
-                const body = failed.has(n)
-                  ? `<p class="needs">${esc(t("failed"))} <button data-retry="${esc(n)}">${esc(t("retry"))}</button></p>`
-                  : `<p class="needs">${esc(t("loading"))}</p>`;
-                return `<article class="card">${head}${body}</article>`;
-              }
-              const parts = it.comps.filter(isPart),
-                res = it.comps.filter((c) => !isPart(c)),
-                K = known();
-              const partHtml = parts.length
-                ? `<ul>${parts
-                    .map((c) => {
-                      const k = n + "|" + c.u,
-                        got = !!S.owned[k],
-                        rec = RECIPES[c.u],
-                        m = c.c * q;
-                      const cost = rec
-                        ? `<p class="needs">${esc(t("partNeeds"))} ${rec[1].map(([u, x]) => `<b>${esc(canon(K.names.get(u) || pretty(u)))}</b> ×${esc(num(x * m))}`).join(", ") || esc(t("noRes"))}${rec[0] ? " · " + esc(num(rec[0] * m)) + " " + esc(t("credits")) : ""}</p>`
-                        : "";
-                      return `<li class="${got ? "got" : ""}"><label><input type="checkbox" data-own="${esc(k)}" ${got ? "checked" : ""}> ${esc(c.n)}${m > 1 ? " ×" + esc(num(m)) : ""}</label><div class="chips">${dropChips(c.drops)}</div>${got ? "" : cost}</li>`;
-                    })
-                    .join("")}</ul>`
-                : "";
-              const resHtml = `<p class="needs">${esc(t("needs"))} ${res.length ? res.map((c) => `<b>${esc(canon(c.n))}</b> ×${esc(num(c.c * q))}`).join(", ") : esc(t("noRes"))}</p>`;
-              return `<article class="card">${head}${partHtml}${resHtml}</article>`;
-            })
-            .join("");
-        }
-        function calc() {
-          const res = new Map(),
-            K = known();
-          let credits = 0,
-            partsMissing = 0;
-          const add = (u, name, x) => {
-            const nm = canon(K.names.get(u) || name || pretty(u)),
-              key = norm(nm),
-              r = res.get(key) || { name: nm, need: 0, drops: [] };
-            if (!r.drops.length) r.drops = K.drops.get(u) || [];
-            r.need += x;
-            res.set(key, r);
-          };
-          for (const { n, q } of S.queue) {
-            const it = ITEMS[n] && ITEMS[n].d;
-            if (!it) continue;
-            credits += it.bp * q;
-            for (const c of it.comps) {
-              if (isPart(c)) {
-                if (S.owned[n + "|" + c.u]) continue;
-                partsMissing++;
-                const rec = RECIPES[c.u];
-                if (rec) {
-                  credits += rec[0] * c.c * q;
-                  for (const [u, x] of rec[1]) add(u, "", x * c.c * q);
-                }
-                continue;
-              }
-              add(c.u, c.n, c.c * q);
-            }
-          }
-          return { res, credits, partsMissing };
-        }
-        function missing(name, need) {
-          return Math.max(0, need - (Number(S.have[name]) || 0));
-        }
-        function renderTotals() {
-          const { res, credits, partsMissing } = calc();
-          if (!S.queue.length) {
-            $("#figs").innerHTML = "";
-            $("#totals").innerHTML =
-              `<p class="empty">${esc(t("totalsEmpty"))}</p>`;
-            return;
-          }
-          if (!S.queue.some((q) => ITEMS[q.n])) {
-            $("#figs").innerHTML = "";
-            $("#totals").innerHTML =
-              `<p class="empty">${esc(pending.size ? t("loading") : t("noData"))}</p>`;
-            return;
-          }
-          const rows = [...res.values()]
-            .map((r) => ({ ...r, miss: missing(r.name, r.need) }))
-            .sort(
-              (a, b) =>
-                (b.miss > 0) - (a.miss > 0) || a.name.localeCompare(b.name),
-            );
-          const resMissing = rows.filter((r) => r.miss > 0).length;
-          $("#limit").textContent = REC_OK ? t("limitOk") : t("limit");
-          $("#figs").innerHTML =
-            `<div class="fig"><b>${esc(num(credits))}</b><span>${esc(t("fCredits"))}</span></div>
-    <div class="fig"><b id="fRes">${resMissing}</b><span>${esc(t("fRes"))}</span></div>
-    <div class="fig"><b>${partsMissing}</b><span>${esc(t("fParts"))}</span></div>`;
-          $("#totals").innerHTML = rows.length
-            ? `<table class="stack"><thead><tr><th>${esc(t("thRes"))}</th><th class="n">${esc(t("thNeed"))}</th><th class="n">${esc(t("thHave"))}</th><th class="n">${esc(t("thMiss"))}</th><th>${esc(t("thWhere"))}</th></tr></thead><tbody>${rows
-                .map(
-                  (r) => `<tr>
+function compact(d){
+  const comps=(Array.isArray(d.components)?d.components:[]).map(c=>({
+    n:String(c.name||''),u:String(c.uniqueName||''),c:Number(c.itemCount)||1,
+    drops:(Array.isArray(c.drops)?c.drops:[]).filter(x=>x&&x.location).sort((a,b)=>(Number(b.chance)||0)-(Number(a.chance)||0)).slice(0,3).map(x=>[String(x.location),Number(x.chance)||0])
+  })).filter(c=>c.n);
+  return{name:String(d.name||''),cat:String(d.category||''),bp:Number(d.buildPrice)||0,comps};
+}
+function persistItems(){
+  const keep=new Set(S.queue.map(q=>q.n)),now=Date.now();
+  for(const k of Object.keys(ITEMS))if(!keep.has(k)&&now-ITEMS[k].when>DAY)delete ITEMS[k];
+  store.set('wrc-items',ITEMS);
+}
+async function fetchItem(name,force){
+  const c=ITEMS[name];
+  if(c&&!force&&Date.now()-c.when<DAY)return;
+  if(pending.has(name))return;
+  pending.add(name);failed.delete(name);renderQueue();
+  try{
+    const d=await getJSON(`${API}/items/${encodeURIComponent(name.toLowerCase())}/?only=name,category,buildPrice,components`);
+    const raw=Array.isArray(d)?(d.find(x=>x&&x.name===name)||{}):d;
+    const it=compact(raw||{});
+    if(it.name.toLowerCase()!==name.toLowerCase())throw new Error('mismatch');
+    ITEMS[name]={when:Date.now(),d:it};persistItems();
+  }catch(e){if(!c)failed.add(name)}
+  pending.delete(name);renderAll();
+}
+async function loadRecipes(force){
+  const c=store.get('wrc-recipes',null),ok=c&&c.r&&typeof c.r==='object';
+  if(ok&&!force&&Date.now()-c.when<DAY){RECIPES=c.r;REC_OK=true;return}
+  try{
+    const d=await getJSON(RECIPES_URL);if(!d||typeof d!=='object')throw new Error('format');
+    const r={};
+    for(const v of Object.values(d)){
+      if(!v||typeof v.resultType!=='string'||!v.resultType.startsWith('/Lotus/Types/Recipes/')||!Array.isArray(v.ingredients))continue;
+      r[v.resultType]=[Number(v.buildPrice)||0,v.ingredients.filter(i=>i&&typeof i.ItemType==='string').map(i=>[i.ItemType,Number(i.ItemCount)||1])];
+    }
+    if(!Object.keys(r).length)throw new Error('empty');
+    RECIPES=r;REC_OK=true;store.set('wrc-recipes',{when:Date.now(),r});
+  }catch(e){if(ok){RECIPES=c.r;REC_OK=true}}
+}
+const pretty=u=>{const s=String(u).split('/').pop()||String(u);return canon(s.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2'))};
+function known(){
+  const names=new Map(),drops=new Map();
+  for(const v of Object.values(ITEMS))for(const c of (v.d&&v.d.comps)||[])if(c.u&&!isPart(c)){names.set(c.u,c.n);if(c.drops.length&&!drops.has(c.u))drops.set(c.u,c.drops)}
+  return{names,drops};
+}
+async function syncQueue(force){for(const q of [...S.queue])await fetchItem(q.n,force)}
+
+function setStatus(x,cls){const s=$('#status');s.textContent=x;s.className='pill '+cls}
+function applyLang(){
+  document.documentElement.lang=L;document.title=t('title');
+  for(const el of document.querySelectorAll('[data-i]'))el.textContent=t(el.dataset.i);
+  $('#q').placeholder=t('searchPh');$('#q').setAttribute('aria-label',t('searchAria'));$('#lang').value=L;$('#bkText').setAttribute('aria-label',t('bkAria'));
+}
+function renderStatus(){
+  const when=WHEN?WHEN.toLocaleString(L,{dateStyle:'short',timeStyle:'short'}):'';
+  if(SRC==='live')setStatus(t('stLive',WHEN.toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'})),'live');
+  else if(SRC==='cache')setStatus(t('stCache',when),'');
+  else if(SRC==='none')setStatus(t('stNone'),'warn');
+}
+function renderSearch(){
+  if(!LIST.length){$('#res').innerHTML=`<li class="empty">${esc(SRC==='none'?t('noData'):t('stLoading'))}</li>`;return}
+  const q=$('#q').value.trim().toLowerCase();
+  const list=LIST.filter(([n])=>!q||n.toLowerCase().includes(q)).slice(0,60);
+  $('#res').innerHTML=list.length?list.map(([n,cat])=>{const inQ=S.queue.some(x=>x.n===n);
+    return `<li><span><b>${esc(n)}</b><small>${esc(t(cat))}</small></span><button data-add="${esc(n)}">${esc(inQ?t('added'):t('add'))}</button></li>`}).join(''):`<li class="empty">${esc(t('noMatch'))}</li>`;
+}
+function dropChips(drops){
+  return drops.length?drops.slice(0,2).map(([loc,ch])=>`<span class="chip">${esc(loc)} <em>${esc(pct(ch))}</em></span>`).join(''):`<span class="chip"><em>${esc(t('noSource'))}</em></span>`;
+}
+function renderQueue(){
+  if(!S.queue.length){$('#queue').innerHTML=`<p class="empty">${esc(t('emptyQueue'))}</p>`;return}
+  $('#queue').innerHTML=S.queue.map(({n,q})=>{
+    const it=ITEMS[n]&&ITEMS[n].d,cat=it?it.cat:(LIST.find(x=>x[0]===n)||[])[1]||'';
+    const head=`<header><h3>${esc(n)}<small>${esc(t(cat))}${it&&it.bp?' · '+esc(num(it.bp*q))+' '+esc(t('credits')):''}</small></h3>
+      <span class="qty"><button data-dec="${esc(n)}" aria-label="${esc(t('dec'))}">−</button><span>${q}</span><button data-inc="${esc(n)}" aria-label="${esc(t('inc'))}">+</button></span>
+      <button data-rm="${esc(n)}" aria-label="${esc(t('removeAria',n))}">${esc(t('remove'))}</button></header>`;
+    if(!it){
+      const body=failed.has(n)?`<p class="needs">${esc(t('failed'))} <button data-retry="${esc(n)}">${esc(t('retry'))}</button></p>`:`<p class="needs">${esc(t('loading'))}</p>`;
+      return `<article class="card">${head}${body}</article>`;
+    }
+    const parts=it.comps.filter(isPart),res=it.comps.filter(c=>!isPart(c)),K=known();
+    const partHtml=parts.length?`<ul>${parts.map(c=>{const k=n+'|'+c.u,got=!!S.owned[k],rec=RECIPES[c.u],m=c.c*q;
+      const cost=rec?`<p class="needs">${esc(t('partNeeds'))} ${rec[1].map(([u,x])=>`<b>${esc(canon(K.names.get(u)||pretty(u)))}</b> ×${esc(num(x*m))}`).join(', ')||esc(t('noRes'))}${rec[0]?' · '+esc(num(rec[0]*m))+' '+esc(t('credits')):''}</p>`:'';
+      return `<li class="${got?'got':''}"><label><input type="checkbox" data-own="${esc(k)}" ${got?'checked':''}> ${esc(c.n)}${m>1?' ×'+esc(num(m)):''}</label><div class="chips">${dropChips(c.drops)}</div>${got?'':cost}</li>`}).join('')}</ul>`:'';
+    const resHtml=`<p class="needs">${esc(t('needs'))} ${res.length?res.map(c=>`<b>${esc(canon(c.n))}</b> ×${esc(num(c.c*q))}`).join(', '):esc(t('noRes'))}</p>`;
+    return `<article class="card">${head}${partHtml}${resHtml}</article>`;
+  }).join('');
+}
+function calc(){
+  const res=new Map(),K=known();let credits=0,partsMissing=0;
+  const add=(u,name,x)=>{const nm=canon(K.names.get(u)||name||pretty(u)),key=norm(nm),r=res.get(key)||{name:nm,need:0,drops:[]};if(!r.drops.length)r.drops=K.drops.get(u)||[];r.need+=x;res.set(key,r)};
+  for(const {n,q} of S.queue){
+    const it=ITEMS[n]&&ITEMS[n].d;if(!it)continue;
+    credits+=it.bp*q;
+    for(const c of it.comps){
+      if(isPart(c)){
+        if(S.owned[n+'|'+c.u])continue;
+        partsMissing++;
+        const rec=RECIPES[c.u];
+        if(rec){credits+=rec[0]*c.c*q;for(const [u,x] of rec[1])add(u,'',x*c.c*q)}
+        continue;
+      }
+      add(c.u,c.n,c.c*q);
+    }
+  }
+  return{res,credits,partsMissing};
+}
+function missing(name,need){return Math.max(0,need-(Number(S.have[name])||0))}
+function renderTotals(){
+  $('#limit').textContent=REC_OK?t('limitOk'):t('limit');
+  const {res,credits,partsMissing}=calc();
+  if(!S.queue.length){$('#figs').innerHTML='';$('#totals').innerHTML=`<p class="empty">${esc(t('totalsEmpty'))}</p>`;return}
+  if(!S.queue.some(q=>ITEMS[q.n])){$('#figs').innerHTML='';$('#totals').innerHTML=`<p class="empty">${esc(pending.size?t('loading'):t('noData'))}</p>`;return}
+  const rows=[...res.values()].map(r=>({...r,miss:missing(r.name,r.need)})).sort((a,b)=>(b.miss>0)-(a.miss>0)||a.name.localeCompare(b.name));
+  const resMissing=rows.filter(r=>r.miss>0).length;
+  $('#figs').innerHTML=`<div class="fig"><b>${esc(num(credits))}</b><span>${esc(t('fCredits'))}</span></div>
+    <div class="fig"><b id="fRes">${resMissing}</b><span>${esc(t('fRes'))}</span></div>
+    <div class="fig"><b>${partsMissing}</b><span>${esc(t('fParts'))}</span></div>`;
+  $('#totals').innerHTML=rows.length?`<table class="stack"><thead><tr><th>${esc(t('thRes'))}</th><th class="n">${esc(t('thNeed'))}</th><th class="n">${esc(t('thHave'))}</th><th class="n">${esc(t('thMiss'))}</th><th>${esc(t('thWhere'))}</th></tr></thead><tbody>${rows.map(r=>`<tr>
     <td><b>${esc(r.name)}</b></td><td class="n">${esc(num(r.need))}</td>
-    <td class="n"><input type="number" min="0" inputmode="numeric" data-have="${esc(r.name)}" data-need="${r.need}" value="${Number(S.have[r.name]) || ""}" placeholder="0" aria-label="${esc(t("haveAria", r.name))}"></td>
-    <td class="n ${r.miss ? "no" : "ok"}">${esc(r.miss ? num(r.miss) : t("done"))}</td>
-    <td>${where(r)}</td></tr>`,
-                )
-                .join("")}</tbody></table>`
-            : "";
-        }
-        function where(r) {
-          const reg = REGION.get(norm(r.name)),
-            sp = SPECIAL[norm(r.name)],
-            out = [];
-          if (reg)
-            out.push(
-              `<span class="reg">${esc(t("planets"))} <b>${reg.planets.map((p) => esc(t("pl_" + p) || p)).join(", ")}</b></span>`,
-            );
-          if (sp) out.push(`<span class="reg">${esc(t(sp))}</span>`);
-          for (const [loc, ch] of r.drops.slice(0, 2))
-            out.push(
-              `<span class="mis">${esc(loc)} <small>${esc(pct(ch))}</small></span>`,
-            );
-          return out.length
-            ? out.join("")
-            : `<small>${esc(t("noDropInfo"))}</small>`;
-        }
-        function renderAll() {
-          renderStatus();
-          renderSearch();
-          renderQueue();
-          renderTotals();
-        }
+    <td class="n"><input type="number" min="0" inputmode="numeric" data-have="${esc(r.name)}" data-need="${r.need}" value="${Number(S.have[r.name])||''}" placeholder="0" aria-label="${esc(t('haveAria',r.name))}"></td>
+    <td class="n ${r.miss?'no':'ok'}">${esc(r.miss?num(r.miss):t('done'))}</td>
+    <td>${where(r)}</td></tr>`).join('')}</tbody></table>`:'';
+}
+function where(r){
+  const reg=REGION.get(norm(r.name)),sp=SPECIAL[norm(r.name)],out=[];
+  if(reg)out.push(`<span class="reg">${esc(t('planets'))} <b>${reg.planets.map(p=>esc(t('pl_'+p)||p)).join(', ')}</b></span>`);
+  if(sp)out.push(`<span class="reg">${esc(t(sp))}</span>`);
+  for(const [loc,ch] of r.drops.slice(0,2))out.push(`<span class="mis">${esc(loc)} <small>${esc(pct(ch))}</small></span>`);
+  return out.length?out.join(''):`<small>${esc(t('noDropInfo'))}</small>`;
+}
+function renderAll(){renderStatus();renderSearch();renderQueue();renderTotals()}
 
-        $("#q").addEventListener("input", renderSearch);
-        $("#lang").addEventListener("change", (e) => {
-          L = e.target.value;
-          S.lang = L;
-          save();
-          applyLang();
-          renderAll();
-        });
-        document.addEventListener("click", (e) => {
-          const b = e.target.closest("button");
-          if (!b) return;
-          const d = b.dataset;
-          if (d.add) {
-            const x = S.queue.find((q) => q.n === d.add);
-            if (x) x.q++;
-            else S.queue.unshift({ n: d.add, q: 1 });
-            save();
-            renderAll();
-            fetchItem(d.add);
-          } else if (d.inc || d.dec) {
-            const x = S.queue.find((q) => q.n === (d.inc || d.dec));
-            if (x) {
-              x.q = Math.max(1, Math.min(99, x.q + (d.inc ? 1 : -1)));
-              save();
-              renderQueue();
-              renderTotals();
-            }
-          } else if (d.rm) {
-            S.queue = S.queue.filter((q) => q.n !== d.rm);
-            for (const k of Object.keys(S.owned))
-              if (k.startsWith(d.rm + "|")) delete S.owned[k];
-            save();
-            renderAll();
-          } else if (d.retry) fetchItem(d.retry, true);
-        });
-        document.addEventListener("change", (e) => {
-          const o = e.target.closest("[data-own]");
-          if (o) {
-            if (o.checked) S.owned[o.dataset.own] = true;
-            else delete S.owned[o.dataset.own];
-            save();
-            renderQueue();
-            renderTotals();
-          }
-          if (e.target.closest("[data-have]")) renderTotals();
-        });
-        document.addEventListener("input", (e) => {
-          const h = e.target.closest("[data-have]");
-          if (!h) return;
-          const v = Math.max(0, Math.floor(Number(h.value) || 0));
-          if (v) S.have[h.dataset.have] = v;
-          else delete S.have[h.dataset.have];
-          save();
-          const m = missing(h.dataset.have, Number(h.dataset.need)),
-            cell = h.closest("td").nextElementSibling;
-          cell.textContent = m ? num(m) : t("done");
-          cell.className = "n " + (m ? "no" : "ok");
-          const f = $("#fRes");
-          if (f)
-            f.textContent = [
-              ...document.querySelectorAll("[data-have]"),
-            ].filter(
-              (i) => missing(i.dataset.have, Number(i.dataset.need)) > 0,
-            ).length;
-        });
-        let busy = false;
-        $("#refresh").addEventListener("click", async () => {
-          if (busy) return;
-          busy = true;
-          $("#refresh").disabled = true;
-          await loadList(true);
-          await loadRecipes(true);
-          renderAll();
-          await syncQueue(true);
-          $("#refresh").disabled = false;
-          busy = false;
-        });
+$('#q').addEventListener('input',renderSearch);
+$('#lang').addEventListener('change',e=>{L=e.target.value;S.lang=L;save();applyLang();renderAll()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.add){const x=S.queue.find(q=>q.n===d.add);if(x)x.q++;else S.queue.unshift({n:d.add,q:1});save();renderAll();fetchItem(d.add)}
+  else if(d.inc||d.dec){const x=S.queue.find(q=>q.n===(d.inc||d.dec));if(x){x.q=Math.max(1,Math.min(99,x.q+(d.inc?1:-1)));save();renderQueue();renderTotals()}}
+  else if(d.rm){S.queue=S.queue.filter(q=>q.n!==d.rm);for(const k of Object.keys(S.owned))if(k.startsWith(d.rm+'|'))delete S.owned[k];save();renderAll()}
+  else if(d.retry)fetchItem(d.retry,true);
+});
+document.addEventListener('change',e=>{
+  const o=e.target.closest('[data-own]');
+  if(o){if(o.checked)S.owned[o.dataset.own]=true;else delete S.owned[o.dataset.own];save();renderQueue();renderTotals()}
+  if(e.target.closest('[data-have]'))renderTotals();
+});
+document.addEventListener('input',e=>{
+  const h=e.target.closest('[data-have]');if(!h)return;
+  const v=Math.max(0,Math.floor(Number(h.value)||0));if(v)S.have[h.dataset.have]=v;else delete S.have[h.dataset.have];save();
+  const m=missing(h.dataset.have,Number(h.dataset.need)),cell=h.closest('td').nextElementSibling;
+  cell.textContent=m?num(m):t('done');cell.className='n '+(m?'no':'ok');
+  const f=$('#fRes');if(f)f.textContent=[...document.querySelectorAll('[data-have]')].filter(i=>missing(i.dataset.have,Number(i.dataset.need))>0).length;
+});
+const bkData=()=>({queue:S.queue,owned:S.owned,have:S.have});
+const bkClean=d=>{
+  if(!d||typeof d!=='object'||!Array.isArray(d.queue))throw new Error('bad');
+  const queue=[],seen=new Set();
+  for(const x of d.queue){if(!x||typeof x.n!=='string'||x.n.length>120||seen.has(x.n))continue;seen.add(x.n);queue.push({n:x.n,q:Math.max(1,Math.min(99,Math.floor(Number(x.q))||1))})}
+  const owned={};for(const [k,v] of Object.entries(d.owned&&typeof d.owned==='object'?d.owned:{}))if(v===true&&k.length<300)owned[k]=true;
+  const have={};for(const [k,v] of Object.entries(d.have&&typeof d.have==='object'?d.have:{})){const n=Math.floor(Number(v));if(n>0&&k.length<120)have[k]=n}
+  return{queue:queue.slice(0,200),owned,have};
+};
+const bkApply=c=>{S.queue=c.queue;S.owned=c.owned;S.have=c.have;save();renderAll();syncQueue(false)};
+const BK_APP='resource-calculator';
+const bdlg=$('#bdlg');let bkArmed=false;
+const bkMsg=(x,good)=>{const m=$('#bkMsg');m.textContent=x;m.className='msg'+(good?' good':'')};
+const bkText=()=>JSON.stringify({app:BK_APP,v:1,exported:new Date().toISOString(),data:bkData()},null,2);
+$('#bkOpen').addEventListener('click',()=>{bkArmed=false;bkMsg('');$('#bkText').value='';$('#bkFile').value='';bdlg.classList.add('open');$('#bkDown').focus()});
+$('#bkClose').addEventListener('click',()=>bdlg.classList.remove('open'));
+bdlg.addEventListener('click',e=>{if(e.target===bdlg)bdlg.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')bdlg.classList.remove('open')});
+$('#bkDown').addEventListener('click',()=>{
+  try{const b=new Blob([bkText()],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
+    a.href=u;a.download='resource-calculator-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),2000);bkMsg(t('bkDownOk'),true)}catch(e){bkMsg(t('bkDownFail'))}
+});
+$('#bkCopy').addEventListener('click',async()=>{
+  const x=bkText();
+  try{await navigator.clipboard.writeText(x);bkMsg(t('bkCopyOk'),true)}catch(e){const ta=$('#bkText');ta.value=x;ta.focus();ta.select();bkMsg(t('bkCopyFail'))}
+});
+$('#bkFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;bkArmed=false;f.text().then(x=>{$('#bkText').value=x;bkMsg('')}).catch(()=>bkMsg(t('bkFileErr')))});
+$('#bkText').addEventListener('input',()=>{bkArmed=false});
+$('#bkApply').addEventListener('click',()=>{
+  const raw=$('#bkText').value.trim();if(!raw){bkMsg(t('bkEmpty'));return}
+  let obj;try{obj=JSON.parse(raw)}catch(e){bkMsg(t('bkJSON'));return}
+  if(obj&&obj.app&&obj.app!==BK_APP){bkMsg(t('bkWrong'));return}
+  let clean;try{clean=bkClean(obj&&obj.data?obj.data:obj)}catch(e){bkMsg(t('bkBad'));return}
+  if(!bkArmed){bkArmed=true;bkMsg(t('bkConfirm'));return}
+  bkArmed=false;bkApply(clean);bkMsg(t('bkDone'),true);
+});
+let busy=false;
+$('#refresh').addEventListener('click',async()=>{if(busy)return;busy=true;$('#refresh').disabled=true;await loadList(true);await loadRecipes(true);renderAll();await syncQueue(true);$('#refresh').disabled=false;busy=false});
 
-        applyLang();
-        (async () => {
-          renderAll();
-          await loadList(false);
-          await loadRecipes(false);
-          renderAll();
-          await syncQueue(false);
-        })();
-      }
-    </script>
-  </body>
+applyLang();
+(async()=>{renderAll();await loadList(false);await loadRecipes(false);renderAll();await syncQueue(false)})();
+}
+</script>
+</body>
 </html>

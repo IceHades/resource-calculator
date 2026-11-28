@@ -1,5 +1,7 @@
 # Resource Calculator
 
+**Live:** https://icehades.github.io/resource-calculator/· [All tools](https://icehades.github.io/)
+
 A lightweight web tool for Warframe players to plan their crafting.
 Add the Warframes and weapons you want to build, tick off the parts you already own and enter the resources you have. The page adds everything up and shows where to farm what is still missing.
 
