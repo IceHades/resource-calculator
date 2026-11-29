@@ -1,6 +1,6 @@
 # Resource Calculator
 
-**Live:** https://icehades.github.io/resource-calculator/· [All tools](https://icehades.github.io/)
+**Live:** https://icehades.github.io/resource-calculator/ · [All tools](https://icehades.github.io/)
 
 A lightweight web tool for Warframe players to plan their crafting.
 Add the Warframes and weapons you want to build, tick off the parts you already own and enter the resources you have. The page adds everything up and shows where to farm what is still missing.
@@ -17,6 +17,7 @@ Add the Warframes and weapons you want to build, tick off the parts you already 
 - **Totals**: total credits, missing parts and a resource table with needed, owned and missing amounts
 - **Where to farm**: top drop locations for each resource
 - **Multilingual**: English by default, German available via the language switch (your choice is remembered)
+- **Backup**: export your data as a file and import it on another device or browser
 
 ## How it works
 
@@ -51,6 +52,7 @@ The page is designed to keep the load on the WFCD servers low:
 
 - **Item list**: fetched **at most once every 24 hours** per browser.
 - **Recipes**: fetched only for items in your build queue, one after another, and cached for **24 hours**.
+- **Part recipes**: fetched from the jsDelivr CDN **at most once every 24 hours**. Only the needed fields are kept in the cache.
 - **Refresh data** forces a full refresh.
 
 If a request fails, the page uses the last cached copy, however old.
@@ -62,7 +64,7 @@ Everything is stored in the visitor's browser via `localStorage`. Nothing is sen
 > [!WARNING]
 > **Your build queue lives only in your browser.**
 > Clearing your browsing history or site data, or using private/incognito mode, **permanently deletes your queue and amounts**.
-> It is not synced between devices or browsers, and there is no server-side backup.
+> It is not synced between devices or browsers. Use the **Backup** button to save it as a file.
 
 | Key           | Contents                                                   |
 | ------------- | ---------------------------------------------------------- |
@@ -75,7 +77,7 @@ Everything is stored in the visitor's browser via `localStorage`. Nothing is sen
 
 - Full privacy policy (English and German): https://icehades.github.io/privacy.html
 - No cookies, no tracking, no analytics.
-- No external fonts or CDNs.
+- No external fonts. Game data is loaded from warframestat.us and the jsDelivr CDN (see the privacy policy).
 - All tools store your data only in your browser. Each tool has a **Backup** button to export and import your data as a file.
 
 ## Credits
